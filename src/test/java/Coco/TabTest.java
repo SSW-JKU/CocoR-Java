@@ -7,9 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class TabTest {
   private Tab tab;
@@ -46,6 +50,42 @@ class TabTest {
     assertSame(nonterminal, tab.findSym("B"));
     assertSame(tab.eofSy, tab.findSym("EOF"));
     assertNull(tab.findSym("c"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      quoteCharacter = '`',
+      value = {
+        "ident, IDENT",
+        "badString, BAD_STRING",
+        "my_token2, MY_TOKEN2",
+        "_, UNDERSCORE",
+        "`\"while\"`, WHILE",
+        "`\"<=\"`, LESS_EQUAL",
+        "`\"end.\"`, END_DOT",
+        "`\"+a\"`, PLUS_A",
+        "`\"_\"`, UNDERSCORE",
+        "`\"2x\"`, T_2X",
+        "`\"\\\\\"`, BACKSLASH",
+        "`\"\\u20ac\"`, U20AC"
+      })
+  void kindNames(String symName, String expected) {
+    assertEquals(expected, tab.kindName(symName));
+  }
+
+  @Test
+  void kindNamesAreUnique() {
+    tab.noSym = new Symbol(Node.t, "???", 0);
+    String[] names = {"ident", "Ident", "\"IDENT\"", "\"EOF\"", "noSym"};
+    List<Symbol> symbols = new ArrayList<>();
+    for (String name : names) {
+      symbols.add(tab.newSym(Node.t, name, 0));
+    }
+    symbols.add(tab.newSym(Node.pr, "ident", 0));
+    tab.assignKindNames();
+    assertEquals(
+        List.of("IDENT", "IDENT_2", "IDENT_3", "EOF_2", "NO_SYM_2", "IDENT_4"),
+        symbols.stream().map(sym -> sym.kindName).toList());
   }
 
   @Test

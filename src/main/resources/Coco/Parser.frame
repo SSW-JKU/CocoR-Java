@@ -27,7 +27,6 @@ Coco/R itself) does not fall under the GNU General Public License.
 ------------------------------------------------------------------------*/
 -->begin
 public class Parser {
--->constants
   static final boolean _T = true;
   static final boolean _x = false;
   static final int minErrDist = 2;
@@ -63,7 +62,7 @@ public class Parser {
     for (; ; ) {
       t = la;
       la = scanner.scan();
-      if (la.kind <= maxT) {
+      if (!la.kind.isPragma()) {
         ++errDist;
         break;
       }
@@ -72,41 +71,39 @@ public class Parser {
     }
   }
 
-  void expect(int n) {
-    if (la.kind == n) {
+  void expect(TokenKind kind) {
+    if (la.kind == kind) {
       get();
     } else {
-      synErr(n);
+      synErr(kind.ordinal());
     }
   }
 
   boolean startOf(int s) {
-    return set[s][la.kind];
+    return set[s][la.kind.ordinal()];
   }
 
-  void expectWeak(int n, int follow) {
-    if (la.kind == n) {
+  void expectWeak(TokenKind kind, int follow) {
+    if (la.kind == kind) {
       get();
     } else {
-      synErr(n);
+      synErr(kind.ordinal());
       while (!startOf(follow)) {
         get();
       }
     }
   }
 
-  boolean weakSeparator(int n, int syFol, int repFol) {
-    int kind = la.kind;
-    if (kind == n) {
+  boolean weakSeparator(TokenKind kind, int syFol, int repFol) {
+    if (la.kind == kind) {
       get();
       return true;
     } else if (startOf(repFol)) {
       return false;
     } else {
-      synErr(n);
-      while (!(set[syFol][kind] || set[repFol][kind] || set[0][kind])) {
+      synErr(kind.ordinal());
+      while (!(startOf(syFol) || startOf(repFol) || startOf(0))) {
         get();
-        kind = la.kind;
       }
       return startOf(syFol);
     }
@@ -115,6 +112,7 @@ public class Parser {
 -->productions
   public void parse() {
     la = new Token();
+    la.kind = TokenKind.EOF;
     la.val = "";
     get();
 -->parseRoot
@@ -125,6 +123,16 @@ public class Parser {
 -->initialization
   };
 } // end Parser
+
+// The kinds of tokens: first the terminals, then NO_SYM for invalid input, then the pragmas.
+// The ordinal of a terminal is also the number of the error that reports it as missing.
+enum TokenKind {
+-->tokenKinds
+
+  boolean isPragma() {
+    return compareTo(NO_SYM) > 0;
+  }
+}
 
 class Errors {
   public int count = 0; // number of errors detected

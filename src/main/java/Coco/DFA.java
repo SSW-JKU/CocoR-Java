@@ -1253,7 +1253,7 @@ public class DFA {
             name = name.toLowerCase();
           }
           // sym.name stores literals with quotes, e.g. "\"Literal\"",
-          gen.println("    literals.put(" + name + ", " + sym.n + ");");
+          gen.println("    literals.put(" + name + ", " + sym.kind() + ");");
         }
       }
     }
@@ -1264,7 +1264,7 @@ public class DFA {
     Symbol endOf = state.endOf;
     gen.println("        case " + state.nr + ":");
     if (endOf != null && state.firstAction != null) {
-      genLines(indent, "recEnd = pos;", "recKind = " + endOf.n + ";");
+      genLines(indent, "recEnd = pos;", "recKind = " + endOf.kind() + ";");
     }
     boolean ctxEnd = state.ctx;
     for (Action action = state.firstAction; action != null; action = action.next) {
@@ -1297,7 +1297,7 @@ public class DFA {
     if (endOf == null) {
       genLines(indent, "state = 0;", "break;");
     } else {
-      genLines(indent, "t.kind = " + endOf.n + ";");
+      genLines(indent, "t.kind = " + endOf.kind() + ";");
       if (endOf.tokenKind == Symbol.classLitToken) {
         genLines(indent, "t.val = new String(tval, 0, tlen);", "checkLiteral();", "return t;");
       } else {
@@ -1344,8 +1344,6 @@ public class DFA {
       gen.println();
     }
     g.copyFramePart("-->declarations");
-    gen.println("  static final int maxT = " + (tab.terminals.size() - 1) + ";");
-    gen.println("  static final int noSym = " + tab.noSym.n + ";");
     if (ignoreCase) {
       gen.println("  char valCh; // current input character (for token.val)");
     }

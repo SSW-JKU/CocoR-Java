@@ -159,6 +159,7 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
                                      if (tab.ddt[7]) tab.xRef();
                                      if (tab.grammarOk()) {
                                        System.out.print("parser");
+                                       tab.assignKindNames();
                                        pgen.writeParser();
                                        if (genScanner) {
                                          System.out.print(" + scanner");

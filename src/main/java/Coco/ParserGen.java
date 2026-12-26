@@ -39,7 +39,7 @@ import java.util.List;
 public class ParserGen {
 
   static final int maxTerm = 3; // sets of size < maxTerm are enumerated
-  private static final int MAX_LINE_LENGTH = 100; // in the tables of the generated parser
+  private static final int MAX_LINE_LENGTH = 100; // in the generated parser
   private static final int SET_COLUMNS = 23; // elements per line in sets that do not fit in one
   static final char CR = '\r';
   static final char LF = '\n';
@@ -199,35 +199,38 @@ public class ParserGen {
     return symSet.size() - 1;
   }
 
-  void genCond(BitSet s, Node p) {
+  // Generate start condition end, where the condition holds if the lookahead token is in s
+  void genCond(int indent, String start, BitSet s, Node p, String end) {
+    List<String> conds = new ArrayList<>();
+    int n = Sets.elements(s);
     if (p.typ == Node.rslv) {
-      copySourcePart(p.pos);
-    } else {
-      int n = Sets.elements(s);
-      if (n == 0) {
-        gen.print("false"); // happens if an ANY set matches no symbol
-      } else if (n <= maxTerm) {
-        for (int i = 0; i < tab.terminals.size(); i++) {
-          Symbol sym = (Symbol) tab.terminals.get(i);
-          if (s.get(sym.n)) {
-            gen.print("la.kind == " + sym.n);
-            --n;
-            if (n > 0) {
-              gen.print(" || ");
-            }
-          }
+      conds.add(p.pos == null ? "" : sourcePart(p.pos, 0));
+    } else if (n == 0) {
+      conds.add("false"); // happens if an ANY set matches no symbol
+    } else if (n <= maxTerm) {
+      for (int i = 0; i < tab.terminals.size(); i++) {
+        Symbol sym = (Symbol) tab.terminals.get(i);
+        if (s.get(sym.n)) {
+          conds.add("la.kind == " + sym.kind());
         }
-      } else {
-        gen.print("startOf(" + newCondSet(s) + ")");
       }
+    } else {
+      conds.add("startOf(" + newCondSet(s) + ")");
     }
+
+    String line = start + String.join(" || ", conds) + end;
+    if (2 * indent + line.length() > MAX_LINE_LENGTH) {
+      String separator = ls + "  ".repeat(indent) + "    || ";
+      line = start + String.join(separator, conds) + end;
+    }
+    genLine(indent, line);
   }
 
   void putCaseLabels(BitSet s, int indent) {
     for (int i = 0; i < tab.terminals.size(); i++) {
       Symbol sym = (Symbol) tab.terminals.get(i);
       if (s.get(sym.n)) {
-        genLine(indent, "case " + sym.n + ":");
+        genLine(indent, "case " + sym.kindName + ":");
       }
     }
   }
@@ -255,7 +258,7 @@ public class ParserGen {
             if (isChecked.get(p.sym.n)) {
               gen.println("get();");
             } else {
-              gen.println("expect(" + p.sym.n + ");");
+              gen.println("expect(" + p.sym.kind() + ");");
             }
             break;
           }
@@ -264,29 +267,26 @@ public class ParserGen {
             indent(indent);
             s1 = tab.expected(p.next, curSy);
             s1.or(tab.allSyncSets);
-            gen.println("expectWeak(" + p.sym.n + ", " + newCondSet(s1) + ");");
+            gen.println("expectWeak(" + p.sym.kind() + ", " + newCondSet(s1) + ");");
             break;
           }
         case Node.any:
           {
-            indent(indent);
             int acc = Sets.elements(p.set);
             if (tab.terminals.size() == (acc + 1) || (acc > 0 && Sets.equals(p.set, isChecked))) {
               // either this ANY accepts any terminal (the + 1 = end of file), or exactly what's
               // allowed here
-              gen.println("get();");
+              genLine(indent, "get();");
             } else {
               genErrorMsg(altErr, curSy);
               if (acc > 0) {
-                gen.print("if (");
-                genCond(p.set, p);
-                gen.println(") {");
+                genCond(indent, "if (", p.set, p, ") {");
                 genLine(indent + 1, "get();");
                 genLine(indent, "} else {");
                 genSynErr(indent + 1);
                 genLine(indent, "}");
               } else {
-                gen.println("synErr(" + errorNr + "); // ANY node that matches no symbol");
+                genLine(indent, "synErr(" + errorNr + "); // ANY node that matches no symbol");
               }
             }
             break;
@@ -302,12 +302,9 @@ public class ParserGen {
           }
         case Node.sync:
           {
-            indent(indent);
             genErrorMsg(syncErr, curSy);
             s1 = (BitSet) p.set.clone();
-            gen.print("while (!(");
-            genCond(s1, p);
-            gen.println(")) {");
+            genCond(indent, "while (!(", s1, p, ")) {");
             genSynErr(indent + 1);
             genLine(indent + 1, "get();");
             genLine(indent, "}");
@@ -319,8 +316,7 @@ public class ParserGen {
             boolean equal = Sets.equals(s1, isChecked);
             boolean useSwitch = useSwitch(p);
             if (useSwitch) {
-              indent(indent);
-              gen.println("switch (la.kind) {");
+              genLine(indent, "switch (la.kind) {");
             }
             p2 = p;
             while (p2 != null) {
@@ -332,17 +328,12 @@ public class ParserGen {
                 genLine(indent + 3, "break;");
                 genLine(indent + 2, "}");
               } else {
-                indent(indent);
                 if (p2 == p) {
-                  gen.print("if (");
-                  genCond(s1, p2.sub);
-                  gen.println(") {");
+                  genCond(indent, "if (", s1, p2.sub, ") {");
                 } else if (p2.down == null && equal) {
-                  gen.println("} else {");
+                  genLine(indent, "} else {");
                 } else {
-                  gen.print("} else if (");
-                  genCond(s1, p2.sub);
-                  gen.println(") {");
+                  genCond(indent, "} else if (", s1, p2.sub, ") {");
                 }
                 genCode(p2.sub, indent + 1, s1);
               }
@@ -364,20 +355,19 @@ public class ParserGen {
           }
         case Node.iter:
           {
-            indent(indent);
             p2 = p.sub;
-            gen.print("while (");
             if (p2.typ == Node.wt) {
               s1 = tab.expected(p2.next, curSy);
               s2 = tab.expected(p.next, curSy);
-              gen.print(
-                  "weakSeparator("
-                      + p2.sym.n
+              genLine(
+                  indent,
+                  "while (weakSeparator("
+                      + p2.sym.kind()
                       + ", "
                       + newCondSet(s1)
                       + ", "
                       + newCondSet(s2)
-                      + ")");
+                      + ")) {");
               s1 = new BitSet(tab.terminals.size()); // for inner structure
               if (p2.up || p2.next == null) {
                 p2 = null;
@@ -386,9 +376,8 @@ public class ParserGen {
               }
             } else {
               s1 = tab.first(p2);
-              genCond(s1, p2);
+              genCond(indent, "while (", s1, p2, ") {");
             }
-            gen.println(") {");
             genCode(p2, indent + 1, s1);
             indent(indent);
             gen.println("}");
@@ -396,10 +385,7 @@ public class ParserGen {
           }
         case Node.opt:
           s1 = tab.first(p.sub);
-          indent(indent);
-          gen.print("if (");
-          genCond(s1, p.sub);
-          gen.println(") {");
+          genCond(indent, "if (", s1, p.sub, ") {");
           genCode(p.sub, indent + 1, s1);
           indent(indent);
           gen.println("}");
@@ -417,20 +403,22 @@ public class ParserGen {
     }
   }
 
-  void genTokens() {
-    // foreach (Symbol sym in Symbol.terminals) {
-    for (int i = 0; i < tab.terminals.size(); i++) {
-      Symbol sym = (Symbol) tab.terminals.get(i);
-      if (Character.isLetter(sym.name.charAt(0))) {
-        gen.println("  public static final int _" + sym.name + " = " + sym.n + ";");
-      }
+  void genTokenKinds() {
+    List<Symbol> symbols = new ArrayList<>();
+    for (Object sym : tab.terminals) {
+      symbols.add((Symbol) sym);
     }
-  }
-
-  void genPragmas() {
-    for (int i = 0; i < tab.pragmas.size(); i++) {
-      Symbol sym = (Symbol) tab.pragmas.get(i);
-      gen.println("  public static final int _" + sym.name + " = " + sym.n + ";");
+    for (Object sym : tab.pragmas) {
+      symbols.add((Symbol) sym);
+    }
+    for (int i = 0; i < symbols.size(); i++) {
+      Symbol sym = symbols.get(i);
+      String end = i == symbols.size() - 1 ? ";" : ",";
+      String comment = sym == tab.noSym ? "invalid input" : sym.name;
+      if (comment.contains("\\u")) {
+        comment = tab.escape(comment); // Java replaces unicode escapes in comments, too
+      }
+      genLine(1, sym.kindName + end + " // " + comment);
     }
   }
 
@@ -438,7 +426,7 @@ public class ParserGen {
     // foreach (Symbol sym in Symbol.pragmas) {
     for (int i = 0; i < tab.pragmas.size(); i++) {
       Symbol sym = (Symbol) tab.pragmas.get(i);
-      genLine(3, "if (la.kind == " + sym.n + ") {");
+      genLine(3, "if (la.kind == " + sym.kind() + ") {");
       copySourceLines(sym.semPos, 4);
       genLine(3, "}");
     }
@@ -526,10 +514,6 @@ public class ParserGen {
       copySourceLines(usingPos, 0);
       gen.println();
     }
-    g.copyFramePart("-->constants");
-    genTokens();
-    gen.println("  public static final int maxT = " + (tab.terminals.size() - 1) + ";");
-    genPragmas();
     g.copyFramePart("-->declarations");
     String declarations = sourcePart(tab.semDeclPos, 0).stripTrailing();
     if (!declarations.isEmpty()) {
@@ -543,10 +527,12 @@ public class ParserGen {
     g.copyFramePart("-->parseRoot");
     genLine(2, tab.gramSy.name + "();");
     if (tab.checkEOF) {
-      genLine(2, "expect(0);");
+      genLine(2, "expect(" + tab.eofSy.kind() + ");");
     }
     g.copyFramePart("-->initialization");
     initSets();
+    g.copyFramePart("-->tokenKinds");
+    genTokenKinds();
     g.copyFramePart("-->errors");
     gen.print(err.toString());
     g.copyFramePart(null);

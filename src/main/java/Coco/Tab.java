@@ -32,9 +32,13 @@ package Coco;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 class Position { // position of source code stretch (e.g. semantic action, resolver expressions)
@@ -70,6 +74,7 @@ class Symbol {
   public int n; // symbol number
   public int typ; // t, nt, pr, unknown, rslv /* ML 29_11_2002 slv added */ /* AW slv --> rslv */
   public String name; // symbol name
+  public String kindName; // t, pr: name of the constant in the generated enum TokenKind
   public Node graph; // nt: to first node of syntax graph
   public int tokenKind; // t:  token kind (fixedToken, classToken, ...)
   public boolean deletable; // nt: true if nonterminal is deletable
@@ -88,6 +93,11 @@ class Symbol {
     this.typ = typ;
     this.name = name;
     this.line = line;
+  }
+
+  /** The constant for this symbol in the generated code. */
+  String kind() {
+    return "TokenKind." + kindName;
   }
 }
 
@@ -1019,6 +1029,90 @@ public class Tab {
       Symbol sym = (Symbol) pragmas.get(i);
       sym.n = n++;
     }
+  }
+
+  /** Assigns unique names to terminals and pragmas for the generated enum TokenKind. */
+  public void assignKindNames() {
+    Set<String> used = new HashSet<>();
+    // these are used by the frame files
+    eofSy.kindName = "EOF";
+    noSym.kindName = "NO_SYM";
+    used.add(eofSy.kindName);
+    used.add(noSym.kindName);
+
+    List<Object> symbols = new ArrayList<>(terminals);
+    symbols.addAll(pragmas);
+    for (Object o : symbols) {
+      Symbol sym = (Symbol) o;
+      if (sym != eofSy && sym != noSym) {
+        String name = kindName(sym.name);
+        String unique = name;
+        for (int i = 2; !used.add(unique); i++) {
+          unique = name + "_" + i;
+        }
+        sym.kindName = unique;
+      }
+    }
+  }
+
+  /** Turns for instance badString into BAD_STRING, "while" into WHILE, and "<=" into LESS_EQUAL. */
+  String kindName(String symName) {
+    boolean literal = symName.charAt(0) == '"';
+    String s = literal ? unescape(symName.substring(1, symName.length() - 1)) : symName;
+    StringBuilder name = new StringBuilder();
+    boolean wasWord = false; // previous character is part of a word
+    for (int i = 0; i < s.length(); i++) {
+      char ch = s.charAt(i);
+      boolean isWord = ch < 128 && Character.isLetterOrDigit(ch) || ch == '_' && s.length() > 1;
+      boolean isHump = i > 0 && Character.isUpperCase(ch) && Character.isLowerCase(s.charAt(i - 1));
+      if (i > 0 && (!isWord || !wasWord || isHump)) {
+        name.append('_');
+      }
+      name.append(isWord ? String.valueOf(ch).toUpperCase(Locale.ROOT) : charName(ch));
+      wasWord = isWord;
+    }
+    // must be an identifier
+    boolean valid =
+        Character.isLetter(name.charAt(0)) || name.charAt(0) == '_' && name.length() > 1;
+    return valid ? name.toString() : "T_" + name;
+  }
+
+  private static String charName(char ch) {
+    return switch (ch) {
+      case '!' -> "BANG";
+      case '"' -> "QUOTE";
+      case '#' -> "HASH";
+      case '$' -> "DOLLAR";
+      case '%' -> "PERCENT";
+      case '&' -> "AMPERSAND";
+      case '\'' -> "APOSTROPHE";
+      case '(' -> "LEFT_PAREN";
+      case ')' -> "RIGHT_PAREN";
+      case '*' -> "STAR";
+      case '+' -> "PLUS";
+      case ',' -> "COMMA";
+      case '-' -> "MINUS";
+      case '.' -> "DOT";
+      case '/' -> "SLASH";
+      case ':' -> "COLON";
+      case ';' -> "SEMICOLON";
+      case '<' -> "LESS";
+      case '=' -> "EQUAL";
+      case '>' -> "GREATER";
+      case '?' -> "QUESTION";
+      case '@' -> "AT";
+      case '[' -> "LEFT_BRACKET";
+      case '\\' -> "BACKSLASH";
+      case ']' -> "RIGHT_BRACKET";
+      case '^' -> "CARET";
+      case '_' -> "UNDERSCORE";
+      case '`' -> "BACKTICK";
+      case '{' -> "LEFT_BRACE";
+      case '|' -> "PIPE";
+      case '}' -> "RIGHT_BRACE";
+      case '~' -> "TILDE";
+      default -> String.format("U%04X", (int) ch);
+    };
   }
 
   public void compSymbolSets() {
