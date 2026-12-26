@@ -142,10 +142,10 @@ public class ParserGen {
   private String sourcePart(Position pos, int indent) {
     StringBuilder text = new StringBuilder();
     int ch, i;
-    buffer.setPos(pos.beg);
+    buffer.setPos(pos.beg());
     ch = buffer.read();
     done:
-    while (buffer.getPos() <= pos.end) {
+    while (buffer.getPos() <= pos.end()) {
       while (ch == CR || ch == LF) { // eol is either CR or CRLF or LF
         text.append(ls).append("  ".repeat(indent));
         if (ch == CR) {
@@ -154,11 +154,11 @@ public class ParserGen {
         if (ch == LF) {
           ch = buffer.read();
         } // skip LF
-        for (i = 1; i < pos.col && ch <= ' '; i++) {
+        for (i = 1; i < pos.col() && ch <= ' '; i++) {
           // skip blanks at beginning of line
           ch = buffer.read();
         }
-        if (buffer.getPos() > pos.end) {
+        if (buffer.getPos() > pos.end()) {
           break done;
         }
       }

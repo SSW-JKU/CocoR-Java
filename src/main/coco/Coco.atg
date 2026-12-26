@@ -35,9 +35,6 @@ $package=Coco
 
 COMPILER Coco
 
-  static final int id = 0;
-  static final int str = 1;
-
   public Trace trace;         // other Coco objects referenced by this ATG
   public Tab tab;
   public DFA dfa;
@@ -204,7 +201,7 @@ Set<out CharSet s>              (. CharSet s2; .)
 SimSet<out CharSet s>           (. int n1, n2; .)
 =                               (. s = new CharSet(); .)
 ( ident                         (. CharClass c = tab.findCharClass(t.val);
-                                   if (c == null) semErr("undefined name"); else s.or(c.set);
+                                   if (c == null) semErr("undefined name"); else s.or(c.set());
                                  .)
 | string                        (. String name = t.val;
                                    name = tab.unescape(name.substring(1, name.length()-1));
@@ -232,18 +229,18 @@ Char<out int n>
 
 /*------------------------------------------------------------------------------------*/
 
-TokenDecl<NodeType typ>              (. SymInfo s; Symbol sym; Graph g; .)
+TokenDecl<NodeType typ>         (. SymInfo s; Symbol sym; Graph g; .)
 =
-  Sym<out s>                    (. sym = tab.findSym(s.name);
+  Sym<out s>                    (. sym = tab.findSym(s.name());
                                    if (sym != null) semErr("name declared twice");
                                    else {
-                                     sym = tab.newSym(typ, s.name, t.line);
+                                     sym = tab.newSym(typ, s.name(), t.line);
                                      sym.tokenCategory = TokenCategory.FIXED;
                                    }
                                    tokenString = null;
                                  .)
   SYNC
-  ( '=' TokenExpr<out g> '.'    (. if (s.kind == str) semErr("a literal must not be declared with a structure");
+  ( '=' TokenExpr<out g> '.'    (. if (s.isLiteral()) semErr("a literal must not be declared with a structure");
                                    tab.finish(g);
                                    if (tokenString == null || tokenString.equals(noString))
                                      dfa.convertToStates(g.l, sym);
@@ -254,7 +251,7 @@ TokenDecl<NodeType typ>              (. SymInfo s; Symbol sym; Graph g; .)
                                      dfa.matchLiteral(tokenString, sym);
                                    }
                                  .)
-  |                             (. if (s.kind == id) genScanner = false;
+  |                             (. if (!s.isLiteral()) genScanner = false;
                                    else dfa.matchLiteral(sym.name, sym);
                                  .)
   )
@@ -336,15 +333,15 @@ Factor<out Graph g>             (. SymInfo s; Position pos; boolean weak = false
 =
 ( [ "WEAK"                      (. weak = true; .)
   ]
-  Sym<out s>                    (. Symbol sym = tab.findSym(s.name);
-                                   if (sym == null && s.kind == str)
-                                     sym = tab.literals.get(s.name);
+  Sym<out s>                    (. Symbol sym = tab.findSym(s.name());
+                                   if (sym == null && s.isLiteral())
+                                     sym = tab.literals.get(s.name());
                                    boolean undef = sym == null;
                                    if (undef) {
-                                     if (s.kind == id)
-                                       sym = tab.newSym(NodeType.NONTERMINAL, s.name, 0);  // forward nt
+                                     if (!s.isLiteral())
+                                       sym = tab.newSym(NodeType.NONTERMINAL, s.name(), 0);  // forward nt
                                      else if (genScanner) {
-                                       sym = tab.newSym(NodeType.TERMINAL, s.name, t.line);
+                                       sym = tab.newSym(NodeType.TERMINAL, s.name(), t.line);
                                        dfa.matchLiteral(sym.name, sym);
                                      } else {  // undefined string in production
                                        semErr("undefined string in production");
@@ -360,7 +357,7 @@ Factor<out Graph g>             (. SymInfo s; Position pos; boolean weak = false
                                    Node p = tab.newNode(typ, sym, t.line);
                                    g = new Graph(p);
                                  .)
-  [ Attribs<p>                  (. if (s.kind != id) semErr("a literal must not have attributes"); .)
+  [ Attribs<p>                  (. if (s.isLiteral()) semErr("a literal must not have attributes"); .)
   ]                             (. if (undef) {
                                      sym.attrPos = p.pos;  // dummy
                                      sym.retVar = p.retVar;  // AH - dummy
@@ -429,18 +426,18 @@ TokenTerm<out Graph g>          (. Graph g2; .)
 TokenFactor<out Graph g>        (. SymInfo s; .)
 =
                                 (. g = null; .)
-( Sym<out s>                    (. if (s.kind == id) {
-                                     CharClass c = tab.findCharClass(s.name);
+( Sym<out s>                    (. if (!s.isLiteral()) {
+                                     CharClass c = tab.findCharClass(s.name());
                                      if (c == null) {
                                        semErr("undefined name");
-                                       c = tab.newCharClass(s.name, new CharSet());
+                                       c = tab.newCharClass(s.name(), new CharSet());
                                      }
-                                     Node p = tab.newNode(NodeType.CHAR_CLASS, null, 0); p.val = c.n;
+                                     Node p = tab.newNode(NodeType.CHAR_CLASS, null, 0); p.val = c.n();
                                      g = new Graph(p);
                                      tokenString = noString;
                                    } else { // str
-                                     g = tab.strToGraph(s.name);
-                                     if (tokenString == null) tokenString = s.name;
+                                     g = tab.strToGraph(s.name());
+                                     if (tokenString == null) tokenString = s.name();
                                      else tokenString = noString;
                                    }
                                  .)
@@ -454,14 +451,15 @@ TokenFactor<out Graph g>        (. SymInfo s; .)
 /*------------------------------------------------------------------------------------*/
 
 Sym<out SymInfo s>
-=                               (. s = new SymInfo(); s.name = "???"; s.kind = id; .)
-( ident                         (. s.kind = id; s.name = t.val; .)
-| (string                       (. s.name = t.val; .)
-  | char                        (. s.name = "\"" + t.val.substring(1, t.val.length()-1) + "\""; .)
-  )                             (. s.kind = str;
-                                   if (dfa.ignoreCase) s.name = s.name.toLowerCase();
-                                   if (s.name.indexOf(' ') >= 0)
-                                     semErr("literal tokens must not contain blanks"); .)
+=                               (. s = new SymInfo("???", false); .)
+( ident                         (. s = new SymInfo(t.val, false); .)
+|                               (. String name = ""; .)
+  (string                       (. name = t.val; .)
+  | char                        (. name = "\"" + t.val.substring(1, t.val.length()-1) + "\""; .)
+  )                             (. if (dfa.ignoreCase) name = name.toLowerCase();
+                                   if (name.indexOf(' ') >= 0)
+                                     semErr("literal tokens must not contain blanks");
+                                   s = new SymInfo(name, true); .)
 )
 .
 

@@ -40,22 +40,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-class Position { // position of source code stretch (e.g. semantic action, resolver expressions)
-  public final int beg; // start relative to the beginning of the file
-  public final int end; // end of stretch
-  public final int col; // column number of start position
+/**
+ * Position of a source code stretch, e.g. a semantic action or a resolver expression.
+ *
+ * @param beg start relative to the beginning of the file
+ * @param end end of stretch
+ * @param col column number of start position
+ */
+record Position(int beg, int end, int col) {}
 
-  Position(int beg, int end, int col) {
-    this.beg = beg;
-    this.end = end;
-    this.col = col;
-  }
-}
-
-class SymInfo { // output attribute of symbols in the ATG
-  String name;
-  int kind; // 0 = ident, 1 = string
-}
+/** Output attribute of symbols in the ATG, which are either identifiers or literals. */
+record SymInfo(String name, boolean isLiteral) {}
 
 /** The structure of a token. */
 enum TokenCategory {
@@ -218,16 +213,12 @@ class Sets {
 // CharClass
 // =====================================================================
 
-class CharClass {
-  public int n; // class number
-  public String name; // class name
-  public CharSet set; // set representing the class
-
-  CharClass(String name, CharSet s) {
-    this.name = name;
-    this.set = s;
-  }
-}
+/**
+ * A named set of characters.
+ *
+ * @param n class number, i.e. the index in Tab.classes
+ */
+record CharClass(int n, String name, CharSet set) {}
 
 // ===========================================================
 // Tab
@@ -558,7 +549,7 @@ public class Tab {
     if (pos == null) {
       return "     ";
     } else {
-      return trace.formatString(Integer.toString(pos.beg), 5);
+      return trace.formatString(Integer.toString(pos.beg()), 5);
     }
   }
 
@@ -584,7 +575,7 @@ public class Tab {
         trace.write(" ");
       } else if (p.typ == NodeType.CHAR_CLASS) {
         CharClass c = classes.get(p.val);
-        trace.write(name(c.name), 12);
+        trace.write(name(c.name()), 12);
         trace.write(" ");
       } else {
         trace.write("             ");
@@ -645,15 +636,14 @@ public class Tab {
     if (name.compareTo("#") == 0) {
       name = "#" + (char) dummyName++;
     }
-    CharClass c = new CharClass(name, s);
-    c.n = classes.size();
+    CharClass c = new CharClass(classes.size(), name, s);
     classes.add(c);
     return c;
   }
 
   public CharClass findCharClass(String name) {
     for (CharClass c : classes) {
-      if (c.name.compareTo(name) == 0) {
+      if (c.name().compareTo(name) == 0) {
         return c;
       }
     }
@@ -662,7 +652,7 @@ public class Tab {
 
   public CharClass findCharClass(CharSet s) {
     for (CharClass c : classes) {
-      if (s.sameElements(c.set)) {
+      if (s.sameElements(c.set())) {
         return c;
       }
     }
@@ -670,7 +660,7 @@ public class Tab {
   }
 
   public CharSet charClassSet(int i) {
-    return classes.get(i).set;
+    return classes.get(i).set();
   }
 
   // -------------------- character class printing -----------------------
@@ -695,8 +685,8 @@ public class Tab {
 
   public void writeCharClasses() {
     for (CharClass c : classes) {
-      trace.write(c.name + ": ", -10);
-      writeCharSet(c.set);
+      trace.write(c.name() + ": ", -10);
+      writeCharSet(c.set());
       trace.writeLine();
     }
     trace.writeLine();
@@ -1273,14 +1263,8 @@ public class Tab {
 
   // --------------- check for circular productions ----------------------
 
-  class CNode { // node of list for finding circular productions
-    public Symbol left, right;
-
-    CNode(Symbol l, Symbol r) {
-      left = l;
-      right = r;
-    }
-  }
+  /** Node of the list for finding circular productions. */
+  private record CNode(Symbol left, Symbol right) {}
 
   void getSingles(Node p, List<Symbol> singles) {
     if (p == null) {
@@ -1323,10 +1307,10 @@ public class Tab {
         onLeftSide = false;
         onRightSide = false;
         for (CNode m : list) {
-          if (n.left == m.right) {
+          if (n.left() == m.right()) {
             onRightSide = true;
           }
-          if (n.right == m.left) {
+          if (n.right() == m.left()) {
             onLeftSide = true;
           }
         }
@@ -1341,7 +1325,7 @@ public class Tab {
     ok = true;
     for (CNode n : list) {
       ok = false;
-      errors.semErr("  " + n.left.name + " --> " + n.right.name);
+      errors.semErr("  " + n.left().name + " --> " + n.right().name);
     }
     return ok;
   }
@@ -1425,7 +1409,7 @@ public class Tab {
   // ------------- check if resolvers are legal  --------------------
 
   void resErr(Node p, String msg) {
-    errors.warning(p.line, p.pos.col, msg);
+    errors.warning(p.line, p.pos.col(), msg);
   }
 
   void checkRes(Node p, boolean rslvAllowed) {

@@ -37,9 +37,6 @@ public class Parser {
   public Scanner scanner;
   public Errors errors;
 
-  static final int id = 0;
-  static final int str = 1;
-
   public Trace trace;         // other Coco objects referenced by this ATG
   public Tab tab;
   public DFA dfa;
@@ -281,10 +278,10 @@ public class Parser {
   void TokenDecl(NodeType typ) {
     SymInfo s; Symbol sym; Graph g;
     s = Sym();
-    sym = tab.findSym(s.name);
+    sym = tab.findSym(s.name());
     if (sym != null) semErr("name declared twice");
     else {
-      sym = tab.newSym(typ, s.name, t.line);
+      sym = tab.newSym(typ, s.name(), t.line);
       sym.tokenCategory = TokenCategory.FIXED;
     }
     tokenString = null;
@@ -296,7 +293,7 @@ public class Parser {
       get();
       g = TokenExpr();
       expect(TokenKind.DOT);
-      if (s.kind == str) semErr("a literal must not be declared with a structure");
+      if (s.isLiteral()) semErr("a literal must not be declared with a structure");
       tab.finish(g);
       if (tokenString == null || tokenString.equals(noString))
         dfa.convertToStates(g.l, sym);
@@ -307,7 +304,7 @@ public class Parser {
         dfa.matchLiteral(tokenString, sym);
       }
     } else if (startOf(6)) {
-      if (s.kind == id) genScanner = false;
+      if (!s.isLiteral()) genScanner = false;
       else dfa.matchLiteral(sym.name, sym);
     } else {
       synErr(47);
@@ -478,7 +475,7 @@ public class Parser {
     if (la.kind == TokenKind.IDENT) {
       get();
       CharClass c = tab.findCharClass(t.val);
-      if (c == null) semErr("undefined name"); else s.or(c.set);
+      if (c == null) semErr("undefined name"); else s.or(c.set());
     } else if (la.kind == TokenKind.STRING) {
       get();
       String name = t.val;
@@ -516,22 +513,23 @@ public class Parser {
 
   SymInfo Sym() {
     SymInfo s;
-    s = new SymInfo(); s.name = "???"; s.kind = id;
+    s = new SymInfo("???", false);
     if (la.kind == TokenKind.IDENT) {
       get();
-      s.kind = id; s.name = t.val;
+      s = new SymInfo(t.val, false);
     } else if (la.kind == TokenKind.STRING || la.kind == TokenKind.CHAR) {
+      String name = "";
       if (la.kind == TokenKind.STRING) {
         get();
-        s.name = t.val;
+        name = t.val;
       } else {
         get();
-        s.name = "\"" + t.val.substring(1, t.val.length()-1) + "\"";
+        name = "\"" + t.val.substring(1, t.val.length()-1) + "\"";
       }
-      s.kind = str;
-      if (dfa.ignoreCase) s.name = s.name.toLowerCase();
-      if (s.name.indexOf(' ') >= 0)
+      if (dfa.ignoreCase) name = name.toLowerCase();
+      if (name.indexOf(' ') >= 0)
         semErr("literal tokens must not contain blanks");
+      s = new SymInfo(name, true);
     } else {
       synErr(54);
     }
@@ -612,15 +610,15 @@ public class Parser {
             weak = true;
           }
           s = Sym();
-          Symbol sym = tab.findSym(s.name);
-          if (sym == null && s.kind == str)
-            sym = tab.literals.get(s.name);
+          Symbol sym = tab.findSym(s.name());
+          if (sym == null && s.isLiteral())
+            sym = tab.literals.get(s.name());
           boolean undef = sym == null;
           if (undef) {
-            if (s.kind == id)
-              sym = tab.newSym(NodeType.NONTERMINAL, s.name, 0);  // forward nt
+            if (!s.isLiteral())
+              sym = tab.newSym(NodeType.NONTERMINAL, s.name(), 0);  // forward nt
             else if (genScanner) {
-              sym = tab.newSym(NodeType.TERMINAL, s.name, t.line);
+              sym = tab.newSym(NodeType.TERMINAL, s.name(), t.line);
               dfa.matchLiteral(sym.name, sym);
             } else {  // undefined string in production
               semErr("undefined string in production");
@@ -637,7 +635,7 @@ public class Parser {
           g = new Graph(p);
           if (la.kind == TokenKind.LESS || la.kind == TokenKind.LESS_DOT) {
             Attribs(p);
-            if (s.kind != id) semErr("a literal must not have attributes");
+            if (s.isLiteral()) semErr("a literal must not have attributes");
           }
           if (undef) {
             sym.attrPos = p.pos;  // dummy
@@ -867,18 +865,18 @@ public class Parser {
     g = null;
     if (la.kind == TokenKind.IDENT || la.kind == TokenKind.STRING || la.kind == TokenKind.CHAR) {
       s = Sym();
-      if (s.kind == id) {
-        CharClass c = tab.findCharClass(s.name);
+      if (!s.isLiteral()) {
+        CharClass c = tab.findCharClass(s.name());
         if (c == null) {
           semErr("undefined name");
-          c = tab.newCharClass(s.name, new CharSet());
+          c = tab.newCharClass(s.name(), new CharSet());
         }
-        Node p = tab.newNode(NodeType.CHAR_CLASS, null, 0); p.val = c.n;
+        Node p = tab.newNode(NodeType.CHAR_CLASS, null, 0); p.val = c.n();
         g = new Graph(p);
         tokenString = noString;
       } else { // str
-        g = tab.strToGraph(s.name);
-        if (tokenString == null) tokenString = s.name;
+        g = tab.strToGraph(s.name());
+        if (tokenString == null) tokenString = s.name();
         else tokenString = noString;
       }
     } else if (la.kind == TokenKind.LEFT_PAREN) {

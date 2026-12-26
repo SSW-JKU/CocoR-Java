@@ -97,8 +97,8 @@ class TabTest {
     assertSame(named, tab.findCharClass(set.copy()));
     assertNull(tab.findCharClass("y"));
     assertNull(tab.findCharClass(new CharSet()));
-    assertEquals("#A", tab.newCharClass("#", new CharSet()).name);
-    assertEquals("#B", tab.newCharClass("#", new CharSet()).name);
+    assertEquals("#A", tab.newCharClass("#", new CharSet()).name());
+    assertEquals("#B", tab.newCharClass("#", new CharSet()).name());
   }
 
   @Test

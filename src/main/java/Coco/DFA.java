@@ -37,8 +37,10 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Reader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
@@ -158,7 +160,7 @@ class Action { // action of finite automaton
         c = tab.newCharClass("#", s); // class with dummy name
       }
       typ = NodeType.CHAR_CLASS;
-      sym = c.n;
+      sym = c.n();
     }
   }
 }
@@ -180,33 +182,20 @@ class Target { // set of states that are reached by an action
 //  Melted
 // -----------------------------------------------------------------------------
 
-class Melted { // info about melted states
-  public BitSet set; // set of old states
-  public State state; // new state
-  public Melted next;
-
-  Melted(BitSet set, State state) {
-    this.set = set;
-    this.state = state;
-  }
-}
+/**
+ * Info about melted states.
+ *
+ * @param set set of old states
+ * @param state new state
+ */
+record Melted(BitSet set, State state) {}
 
 // -----------------------------------------------------------------------------
 //  Comment
 // -----------------------------------------------------------------------------
 
-class Comment { // info about comment syntax
-  public String start;
-  public String stop;
-  public boolean nested;
-  public Comment next;
-
-  Comment(String start, String stop, boolean nested) {
-    this.start = start;
-    this.stop = stop;
-    this.nested = nested;
-  }
-}
+/** Info about comment syntax. */
+record Comment(String start, String stop, boolean nested) {}
 
 // -----------------------------------------------------------------------------
 //  CharSet
@@ -940,30 +929,22 @@ public class DFA {
   }
 
   void meltStates(State state) {
-    boolean ctx;
-    BitSet targets;
-    Symbol endOf;
     for (Action action = state.firstAction; action != null; action = action.next) {
       if (action.target.next != null) {
-        // action.getTargetStates(out targets, out endOf, out ctx);
-        Object[] param = new Object[2];
-        ctx = getTargetStates(action, param);
-        targets = (BitSet) param[0];
-        endOf = (Symbol) param[1];
-        //
-        Melted melt = stateWithSet(targets);
+        TargetStates targets = getTargetStates(action);
+        Melted melt = stateWithSet(targets.set());
         if (melt == null) {
           State s = newState();
-          s.endOf = endOf;
-          s.ctx = ctx;
+          s.endOf = targets.endOf();
+          s.ctx = targets.ctx();
           for (Target targ = action.target; targ != null; targ = targ.next) {
             s.meltWith(targ.state);
           }
           makeUnique(s);
-          melt = newMelted(targets, s);
+          melt = newMelted(targets.set(), s);
         }
         action.target.next = null;
-        action.target.state = melt.state;
+        action.target.state = melt.state();
       }
     }
   }
@@ -1015,7 +996,7 @@ public class DFA {
           trace.write("                   ");
         }
         if (action.typ == NodeType.CHAR_CLASS) {
-          trace.write(tab.classes.get(action.sym).name);
+          trace.write(tab.classes.get(action.sym).name());
         } else {
           trace.write(ch((char) action.sym), 3);
         }
@@ -1050,8 +1031,16 @@ public class DFA {
     return null;
   }
 
-  // public void getTargetStates(out BitArray targets, out Symbol endOf, out bool ctx) {
-  public boolean getTargetStates(Action a, Object[] param) {
+  /**
+   * The states that are reached by an action.
+   *
+   * @param set numbers of the states, with melted states replaced by the original ones
+   * @param endOf recognized token if one of the states is final
+   * @param ctx true if one of the states is reached via a context transition
+   */
+  private record TargetStates(BitSet set, Symbol endOf, boolean ctx) {}
+
+  private TargetStates getTargetStates(Action a) {
     // compute the set of target states
     BitSet targets = new BitSet(maxStates);
     Symbol endOf = null;
@@ -1084,37 +1073,31 @@ public class DFA {
         // }
       }
     }
-    param[0] = targets;
-    param[1] = endOf;
-    return ctx;
+    return new TargetStates(targets, endOf, ctx);
   }
 
   // ---------------------- melted states --------------------------
 
-  Melted firstMelted; // head of melted state list
+  private final Deque<Melted> melted = new ArrayDeque<>(); // most recent first
 
   Melted newMelted(BitSet set, State state) {
     Melted m = new Melted(set, state);
-    m.next = firstMelted;
-    firstMelted = m;
+    melted.addFirst(m);
     return m;
   }
 
   BitSet meltedSet(int nr) {
-    Melted m = firstMelted;
-    while (m != null) {
-      if (m.state.nr == nr) {
-        return m.set;
-      } else {
-        m = m.next;
+    for (Melted m : melted) {
+      if (m.state().nr == nr) {
+        return m.set();
       }
     }
     throw new FatalError("Compiler error in Melted.Set");
   }
 
   Melted stateWithSet(BitSet s) {
-    for (Melted m = firstMelted; m != null; m = m.next) {
-      if (Sets.equals(s, m.set)) {
+    for (Melted m : melted) {
+      if (Sets.equals(s, m.set())) {
         return m;
       }
     }
@@ -1123,7 +1106,7 @@ public class DFA {
 
   // ------------------------- comments ----------------------------
 
-  public Comment firstComment; // list of comments
+  private final Deque<Comment> comments = new ArrayDeque<>(); // most recent first
 
   String commentStr(Node p) {
     StringBuffer s = new StringBuffer();
@@ -1149,31 +1132,29 @@ public class DFA {
   }
 
   public void newComment(Node from, Node to, boolean nested) {
-    Comment c = new Comment(commentStr(from), commentStr(to), nested);
-    c.next = firstComment;
-    firstComment = c;
+    comments.addFirst(new Comment(commentStr(from), commentStr(to), nested));
   }
 
   // --------------------- scanner generation ------------------------
 
   void genComBody(Comment com, String indent) {
-    genLines(indent, "for (; ; ) {", "  if (" + chCond(com.stop.charAt(0)) + ") {");
-    if (com.stop.length() == 1) {
+    genLines(indent, "for (; ; ) {", "  if (" + chCond(com.stop().charAt(0)) + ") {");
+    if (com.stop().length() == 1) {
       genCommentEnd(indent + "    ");
     } else {
-      genLines(indent, "    nextCh();", "    if (" + chCond(com.stop.charAt(1)) + ") {");
+      genLines(indent, "    nextCh();", "    if (" + chCond(com.stop().charAt(1)) + ") {");
       genCommentEnd(indent + "      ");
       genLines(indent, "    }");
     }
-    if (com.nested) {
-      genLines(indent, "  } else if (" + chCond(com.start.charAt(0)) + ") {");
-      if (com.start.length() == 1) {
+    if (com.nested()) {
+      genLines(indent, "  } else if (" + chCond(com.start().charAt(0)) + ") {");
+      if (com.start().length() == 1) {
         genLines(indent, "    level++;", "    nextCh();");
       } else {
         genLines(
             indent,
             "    nextCh();",
-            "    if (" + chCond(com.start.charAt(1)) + ") {",
+            "    if (" + chCond(com.start().charAt(1)) + ") {",
             "      level++;",
             "      nextCh();",
             "    }");
@@ -1207,10 +1188,10 @@ public class DFA {
         "boolean comment" + i + "() {",
         "  int level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;",
         "  nextCh();");
-    if (com.start.length() == 1) {
+    if (com.start().length() == 1) {
       genComBody(com, "    ");
     } else {
-      genLines("    ", "if (" + chCond(com.start.charAt(1)) + ") {", "  nextCh();");
+      genLines("    ", "if (" + chCond(com.start().charAt(1)) + ") {", "  nextCh();");
       genComBody(com, "      ");
       genLines(
           "    ",
@@ -1359,11 +1340,9 @@ public class DFA {
       gen.println("      tval[tlen++] = (char) ch;");
     }
     g.copyFramePart("-->comments");
-    Comment com = firstComment;
     int comIdx = 0;
-    while (com != null) {
+    for (Comment com : comments) {
       genComment(com, comIdx);
-      com = com.next;
       comIdx++;
     }
     g.copyFramePart("-->casing3");
@@ -1377,10 +1356,10 @@ public class DFA {
       gen.print("false");
     }
     g.copyFramePart("-->scan2");
-    if (firstComment != null) {
+    if (!comments.isEmpty()) {
       List<String> conds = new ArrayList<>();
-      for (com = firstComment; com != null; com = com.next) {
-        conds.add(chCond(com.start.charAt(0)) + " && comment" + conds.size() + "()");
+      for (Comment com : comments) {
+        conds.add(chCond(com.start().charAt(0)) + " && comment" + conds.size() + "()");
       }
       genCond("    ", "if (", conds, ") {");
       genLines("    ", "  return nextToken();", "}");
@@ -1405,8 +1384,6 @@ public class DFA {
     lastState = null;
     lastStateNr = -1;
     firstState = newState();
-    firstMelted = null;
-    firstComment = null;
     ignoreCase = false;
     dirtyDFA = false;
     hasCtxMoves = false;
