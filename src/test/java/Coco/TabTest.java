@@ -44,8 +44,8 @@ class TabTest {
 
   @Test
   void findsSymbolsByName() {
-    Symbol terminal = tab.newSym(Node.t, "a", 1);
-    Symbol nonterminal = tab.newSym(Node.nt, "B", 2);
+    Symbol terminal = tab.newSym(NodeType.TERMINAL, "a", 1);
+    Symbol nonterminal = tab.newSym(NodeType.NONTERMINAL, "B", 2);
     assertSame(terminal, tab.findSym("a"));
     assertSame(nonterminal, tab.findSym("B"));
     assertSame(tab.eofSy, tab.findSym("EOF"));
@@ -75,13 +75,13 @@ class TabTest {
 
   @Test
   void kindNamesAreUnique() {
-    tab.noSym = new Symbol(Node.t, "???", 0);
+    tab.noSym = new Symbol(NodeType.TERMINAL, "???", 0);
     String[] names = {"ident", "Ident", "\"IDENT\"", "\"EOF\"", "noSym"};
     List<Symbol> symbols = new ArrayList<>();
     for (String name : names) {
-      symbols.add(tab.newSym(Node.t, name, 0));
+      symbols.add(tab.newSym(NodeType.TERMINAL, name, 0));
     }
-    symbols.add(tab.newSym(Node.pr, "ident", 0));
+    symbols.add(tab.newSym(NodeType.PRAGMA, "ident", 0));
     tab.assignKindNames();
     assertEquals(
         List.of("IDENT", "IDENT_2", "IDENT_3", "EOF_2", "NO_SYM_2", "IDENT_4"),

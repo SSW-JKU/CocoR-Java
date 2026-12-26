@@ -46,9 +46,12 @@ public class ParserGen {
   static final int EOF = -1;
   static final String ls = System.getProperty("line.separator");
 
-  static final int tErr = 0; // error codes
-  static final int altErr = 1;
-  static final int syncErr = 2;
+  /** The kinds of errors that the generated parser reports. */
+  private enum ErrorType {
+    EXPECTED,
+    INVALID_ALTERNATIVE,
+    NOT_SYNCHRONIZED
+  }
 
   public Position usingPos; // "using" definitions from the attributed grammar
 
@@ -96,7 +99,7 @@ public class ParserGen {
   // AW: use a switch if more than 5 alternatives and none starts with a resolver, no LL1 warning
   boolean useSwitch(Node p) {
     BitSet s1, s2;
-    if (p.typ != Node.alt) {
+    if (p.typ != NodeType.ALTERNATIVE) {
       return false;
     }
     int nAlts = 0;
@@ -110,7 +113,7 @@ public class ParserGen {
       s1.or(s2);
       ++nAlts;
       // must not optimize with switch-statement, if alt uses a resolver expression
-      if (p.sub.typ == Node.rslv) {
+      if (p.sub.typ == NodeType.RESOLVER) {
         return false;
       }
       p = p.down;
@@ -166,21 +169,21 @@ public class ParserGen {
     return text.toString().replaceAll("[ \\t]+(?=[\\r\\n]|$)", "");
   }
 
-  void genErrorMsg(int errTyp, Symbol sym) {
+  private void genErrorMsg(ErrorType errTyp, Symbol sym) {
     errorNr++;
     err.write("      case " + errorNr + ":" + ls + "        s = \"");
     switch (errTyp) {
-      case tErr:
+      case EXPECTED:
         if (sym.name.charAt(0) == '"') {
           err.write(tab.escape(sym.name) + " expected");
         } else {
           err.write(sym.name + " expected");
         }
         break;
-      case altErr:
+      case INVALID_ALTERNATIVE:
         err.write("invalid " + sym.name);
         break;
-      case syncErr:
+      case NOT_SYNCHRONIZED:
         err.write("this symbol not expected in " + sym.name);
         break;
       default:
@@ -203,7 +206,7 @@ public class ParserGen {
   void genCond(int indent, String start, BitSet s, Node p, String end) {
     List<String> conds = new ArrayList<>();
     int n = Sets.elements(s);
-    if (p.typ == Node.rslv) {
+    if (p.typ == NodeType.RESOLVER) {
       conds.add(p.pos == null ? "" : sourcePart(p.pos, 0));
     } else if (n == 0) {
       conds.add("false"); // happens if an ANY set matches no symbol
@@ -238,7 +241,7 @@ public class ParserGen {
     BitSet s1, s2;
     while (p != null) {
       switch (p.typ) {
-        case Node.nt:
+        case NONTERMINAL:
           {
             indent(indent);
             if (p.retVar != null) {
@@ -249,7 +252,7 @@ public class ParserGen {
             gen.println(");");
             break;
           }
-        case Node.t:
+        case TERMINAL:
           {
             indent(indent);
             // assert: if isChecked[p.sym.n] is true, then isChecked contains only p.sym.n
@@ -260,7 +263,7 @@ public class ParserGen {
             }
             break;
           }
-        case Node.wt:
+        case WEAK_TERMINAL:
           {
             indent(indent);
             s1 = tab.expected(p.next, curSy);
@@ -268,7 +271,7 @@ public class ParserGen {
             gen.println("expectWeak(" + p.sym.kind() + ", " + newCondSet(s1) + ");");
             break;
           }
-        case Node.any:
+        case ANY:
           {
             int acc = Sets.elements(p.set);
             if (tab.terminals.size() == (acc + 1) || (acc > 0 && Sets.equals(p.set, isChecked))) {
@@ -276,7 +279,7 @@ public class ParserGen {
               // allowed here
               genLine(indent, "get();");
             } else {
-              genErrorMsg(altErr, curSy);
+              genErrorMsg(ErrorType.INVALID_ALTERNATIVE, curSy);
               if (acc > 0) {
                 genCond(indent, "if (", p.set, p, ") {");
                 genLine(indent + 1, "get();");
@@ -289,18 +292,18 @@ public class ParserGen {
             }
             break;
           }
-        case Node.eps:
+        case EPSILON:
           break; // nothing
-        case Node.rslv:
+        case RESOLVER:
           break; // nothing
-        case Node.sem:
+        case SEMANTIC_ACTION:
           {
             copySourceLines(p.pos, indent);
             break;
           }
-        case Node.sync:
+        case SYNC:
           {
-            genErrorMsg(syncErr, curSy);
+            genErrorMsg(ErrorType.NOT_SYNCHRONIZED, curSy);
             s1 = (BitSet) p.set.clone();
             genCond(indent, "while (!(", s1, p, ")) {");
             genSynErr(indent + 1);
@@ -308,7 +311,7 @@ public class ParserGen {
             genLine(indent, "}");
             break;
           }
-        case Node.alt:
+        case ALTERNATIVE:
           {
             s1 = tab.first(p);
             boolean equal = Sets.equals(s1, isChecked);
@@ -338,7 +341,7 @@ public class ParserGen {
               p2 = p2.down;
             }
             if (!equal) {
-              genErrorMsg(altErr, curSy);
+              genErrorMsg(ErrorType.INVALID_ALTERNATIVE, curSy);
               if (useSwitch) {
                 genLine(indent + 1, "default:");
                 genSynErr(indent + 2);
@@ -351,10 +354,10 @@ public class ParserGen {
             genLine(indent, "}");
             break;
           }
-        case Node.iter:
+        case ITERATION:
           {
             p2 = p.sub;
-            if (p2.typ == Node.wt) {
+            if (p2.typ == NodeType.WEAK_TERMINAL) {
               s1 = tab.expected(p2.next, curSy);
               s2 = tab.expected(p.next, curSy);
               genLine(
@@ -381,7 +384,7 @@ public class ParserGen {
             gen.println("}");
             break;
           }
-        case Node.opt:
+        case OPTION:
           s1 = tab.first(p.sub);
           genCond(indent, "if (", s1, p.sub, ") {");
           genCode(p.sub, indent + 1, s1);
@@ -391,7 +394,9 @@ public class ParserGen {
         default:
           break;
       }
-      if (p.typ != Node.eps && p.typ != Node.sem && p.typ != Node.sync) {
+      if (p.typ != NodeType.EPSILON
+          && p.typ != NodeType.SEMANTIC_ACTION
+          && p.typ != NodeType.SYNC) {
         isChecked.set(0, isChecked.size(), false); // = new BitArray(Symbol.terminals.Count);
       }
       if (p.up) {
@@ -482,7 +487,7 @@ public class ParserGen {
     gen = g.openGen("Parser.java");
     err = new StringWriter();
     for (Symbol sym : tab.terminals) {
-      genErrorMsg(tErr, sym);
+      genErrorMsg(ErrorType.EXPECTED, sym);
     }
 
     onWriteParserInitializationDone();

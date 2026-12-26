@@ -163,7 +163,7 @@ public class Parser {
       while (la.kind == TokenKind.IDENT
           || la.kind == TokenKind.STRING
           || la.kind == TokenKind.CHAR) {
-        TokenDecl(Node.t);
+        TokenDecl(NodeType.TERMINAL);
       }
     }
     if (la.kind == TokenKind.PRAGMAS) {
@@ -171,7 +171,7 @@ public class Parser {
       while (la.kind == TokenKind.IDENT
           || la.kind == TokenKind.STRING
           || la.kind == TokenKind.CHAR) {
-        TokenDecl(Node.pr);
+        TokenDecl(NodeType.PRAGMA);
       }
     }
     while (la.kind == TokenKind.COMMENTS) {
@@ -203,9 +203,9 @@ public class Parser {
       get();
       sym = tab.findSym(t.val);
       boolean undef = sym == null;
-      if (undef) sym = tab.newSym(Node.nt, t.val, t.line);
+      if (undef) sym = tab.newSym(NodeType.NONTERMINAL, t.val, t.line);
       else {
-        if (sym.typ == Node.nt) {
+        if (sym.typ == NodeType.NONTERMINAL) {
           if (sym.graph != null) semErr("name declared twice");
         } else semErr("this symbol kind not allowed on left side of production");
         sym.line = t.line;
@@ -242,7 +242,7 @@ public class Parser {
       if (sym.attrPos != null)
         semErr("grammar symbol must not have attributes");
     }
-    tab.noSym = tab.newSym(Node.t, "???", 0); // noSym gets highest number
+    tab.noSym = tab.newSym(NodeType.TERMINAL, "???", 0); // noSym gets highest number
     tab.setupAnys();
     tab.renumberPragmas();
     if (tab.ddt[2]) tab.printNodes();
@@ -280,14 +280,14 @@ public class Parser {
     expect(TokenKind.DOT);
   }
 
-  void TokenDecl(int typ) {
+  void TokenDecl(NodeType typ) {
     SymInfo s; Symbol sym; Graph g;
     s = Sym();
     sym = tab.findSym(s.name);
     if (sym != null) semErr("name declared twice");
     else {
       sym = tab.newSym(typ, s.name, t.line);
-      sym.tokenKind = Symbol.fixedToken;
+      sym.tokenCategory = TokenCategory.FIXED;
     }
     tokenString = null;
     while (!(startOf(5))) {
@@ -316,7 +316,7 @@ public class Parser {
     }
     if (la.kind == TokenKind.LEFT_PAREN_DOT) {
       sym.semPos = SemText();
-      if (typ != Node.pr) semErr("semantic action not allowed here");
+      if (typ != NodeType.PRAGMA) semErr("semantic action not allowed here");
     }
   }
 
@@ -568,7 +568,7 @@ public class Parser {
     Graph g2; Node rslv = null; g = null;
     if (startOf(18)) {
       if (la.kind == TokenKind.IF) {
-        rslv = tab.newNode(Node.rslv, null, la.line);
+        rslv = tab.newNode(NodeType.RESOLVER, null, la.line);
         rslv.pos = Resolver();
         g = new Graph(rslv);
       }
@@ -580,12 +580,12 @@ public class Parser {
         tab.makeSequence(g, g2);
       }
     } else if (startOf(20)) {
-      g = new Graph(tab.newNode(Node.eps, null, 0));
+      g = new Graph(tab.newNode(NodeType.EPSILON, null, 0));
     } else {
       synErr(55);
     }
     if (g == null) // invalid start of Term
-      g = new Graph(tab.newNode(Node.eps, null, 0));
+      g = new Graph(tab.newNode(NodeType.EPSILON, null, 0));
     return g;
   }
 
@@ -620,20 +620,20 @@ public class Parser {
           boolean undef = sym == null;
           if (undef) {
             if (s.kind == id)
-              sym = tab.newSym(Node.nt, s.name, 0);  // forward nt
+              sym = tab.newSym(NodeType.NONTERMINAL, s.name, 0);  // forward nt
             else if (genScanner) {
-              sym = tab.newSym(Node.t, s.name, t.line);
+              sym = tab.newSym(NodeType.TERMINAL, s.name, t.line);
               dfa.matchLiteral(sym.name, sym);
             } else {  // undefined string in production
               semErr("undefined string in production");
               sym = tab.eofSy;  // dummy
             }
           }
-          int typ = sym.typ;
-          if (typ != Node.t && typ != Node.nt)
+          NodeType typ = sym.typ;
+          if (typ != NodeType.TERMINAL && typ != NodeType.NONTERMINAL)
             semErr("this symbol kind is not allowed in a production");
           if (weak)
-            if (typ == Node.t) typ = Node.wt;
+            if (typ == NodeType.TERMINAL) typ = NodeType.WEAK_TERMINAL;
             else semErr("only terminals may be weak");
           Node p = tab.newNode(typ, sym, t.line);
           g = new Graph(p);
@@ -675,7 +675,7 @@ public class Parser {
       case LEFT_PAREN_DOT:
         {
           pos = SemText();
-          Node p = tab.newNode(Node.sem, null, 0);
+          Node p = tab.newNode(NodeType.SEMANTIC_ACTION, null, 0);
           p.pos = pos;
           g = new Graph(p);
           break;
@@ -683,14 +683,14 @@ public class Parser {
       case ANY:
         {
           get();
-          Node p = tab.newNode(Node.any, null, t.line);  // p.set is set in tab.setupAnys
+          Node p = tab.newNode(NodeType.ANY, null, t.line);  // p.set is set in tab.setupAnys
           g = new Graph(p);
           break;
         }
       case SYNC:
         {
           get();
-          Node p = tab.newNode(Node.sync, null, 0);
+          Node p = tab.newNode(NodeType.SYNC, null, 0);
           g = new Graph(p);
           break;
         }
@@ -699,7 +699,7 @@ public class Parser {
         break;
     }
     if (g == null) // invalid start of Factor
-      g = new Graph(tab.newNode(Node.eps, null, 0));
+      g = new Graph(tab.newNode(NodeType.EPSILON, null, 0));
     return g;
   }
 
@@ -875,7 +875,7 @@ public class Parser {
           semErr("undefined name");
           c = tab.newCharClass(s.name, new CharSet());
         }
-        Node p = tab.newNode(Node.clas, null, 0); p.val = c.n;
+        Node p = tab.newNode(NodeType.CHAR_CLASS, null, 0); p.val = c.n;
         g = new Graph(p);
         tokenString = noString;
       } else { // str
@@ -901,7 +901,7 @@ public class Parser {
       synErr(62);
     }
     if (g == null) // invalid start of TokenFactor
-      g = new Graph(tab.newNode(Node.eps, null, 0));
+      g = new Graph(tab.newNode(NodeType.EPSILON, null, 0));
     return g;
   }
 
