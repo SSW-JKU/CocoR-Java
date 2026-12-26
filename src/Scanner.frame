@@ -98,11 +98,6 @@ class Buffer {
 		b.file = null;
 	}
 
-	protected void finalize() throws Throwable {
-		super.finalize();
-		Close();
-	}
-
 	protected void Close() {
 		if (file != null) {
 			try {

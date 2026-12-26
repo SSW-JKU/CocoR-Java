@@ -48,7 +48,7 @@ import java.io.File;
 public class Coco {
 
   public static void main (String[] arg) {
-    System.out.println("Coco/R (Apr 15, 2013)");
+    System.out.println("Coco/R (Nov 23, 2023)");
     String srcName = null, nsName = null, frameDir = null, ddtString = null, outDir = null;
     int retVal = 1;
     for (int i = 0; i < arg.length; i++) {

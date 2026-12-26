@@ -384,9 +384,9 @@ public class Tab {
 		Node p = g1.l; while (p.down != null) p = p.down;
 		p.down = g2.l;
 		p = g1.r; while (p.next != null) p = p.next;
-		// append alternative to g1 end list
+		// append alternative to g1' list of open ends
 		p.next = g2.l;
-		// append g2 end list to g1 end list
+		// append g2's list of open ends to g1' list of open ends
 		g2.l.next = g2.r;
 	}
 
@@ -1280,7 +1280,7 @@ public class Tab {
 			Symbol sym = (Symbol)nonterminals.get(i);
 			ArrayList list = (ArrayList)xref.get(sym);
 			if (list == null) {list = new ArrayList(); xref.put(sym, list);}
-			list.add(new Integer(- sym.line));
+			list.add(-sym.line);
 		}
 		// collect lines where symbols have been referenced
 		//foreach (Node n in Node.nodes) {
@@ -1289,7 +1289,7 @@ public class Tab {
 			if (n.typ == Node.t || n.typ == Node.wt || n.typ == Node.nt) {
 				ArrayList list = (ArrayList)xref.get(n.sym);
 				if (list == null) {list = new ArrayList(); xref.put(n.sym, list);}
-				list.add(new Integer(n.line));
+				list.add(n.line);
 			}
 		}
 		// print cross reference list

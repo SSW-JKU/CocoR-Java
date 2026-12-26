@@ -99,11 +99,6 @@ class Buffer {
 		b.file = null;
 	}
 
-	protected void finalize() throws Throwable {
-		super.finalize();
-		Close();
-	}
-
 	protected void Close() {
 		if (file != null) {
 			try {
@@ -327,24 +322,24 @@ public class Scanner {
 		start.set(123, 29); 
 		start.set(125, 30); 
 		start.set(Buffer.EOF, -1);
-		literals.put("COMPILER", new Integer(6));
-		literals.put("IGNORECASE", new Integer(7));
-		literals.put("CHARACTERS", new Integer(8));
-		literals.put("TOKENS", new Integer(9));
-		literals.put("PRAGMAS", new Integer(10));
-		literals.put("COMMENTS", new Integer(11));
-		literals.put("FROM", new Integer(12));
-		literals.put("TO", new Integer(13));
-		literals.put("NESTED", new Integer(14));
-		literals.put("IGNORE", new Integer(15));
-		literals.put("PRODUCTIONS", new Integer(16));
-		literals.put("END", new Integer(19));
-		literals.put("ANY", new Integer(23));
-		literals.put("out", new Integer(26));
-		literals.put("WEAK", new Integer(34));
-		literals.put("SYNC", new Integer(39));
-		literals.put("IF", new Integer(40));
-		literals.put("CONTEXT", new Integer(41));
+		literals.put("COMPILER", 6);
+		literals.put("IGNORECASE", 7);
+		literals.put("CHARACTERS", 8);
+		literals.put("TOKENS", 9);
+		literals.put("PRAGMAS", 10);
+		literals.put("COMMENTS", 11);
+		literals.put("FROM", 12);
+		literals.put("TO", 13);
+		literals.put("NESTED", 14);
+		literals.put("IGNORE", 15);
+		literals.put("PRODUCTIONS", 16);
+		literals.put("END", 19);
+		literals.put("ANY", 23);
+		literals.put("out", 26);
+		literals.put("WEAK", 34);
+		literals.put("SYNC", 39);
+		literals.put("IF", 40);
+		literals.put("CONTEXT", 41);
 
 	}
 	
