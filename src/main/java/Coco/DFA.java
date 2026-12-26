@@ -690,6 +690,8 @@ public class DFA {
           Step(from, p.sub, stepped);
           break;
         }
+      default:
+        break;
     }
   }
 
@@ -740,6 +742,8 @@ public class DFA {
           NumberNodes(p.down, state, renumIter);
           break;
         }
+      default:
+        break;
     }
   }
 
@@ -776,6 +780,8 @@ public class DFA {
           FindTrans(p.down, false, marked);
           break;
         }
+      default:
+        break;
     }
   }
 

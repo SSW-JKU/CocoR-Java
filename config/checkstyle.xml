@@ -17,6 +17,7 @@
     <module name="IllegalImport"/>
     <module name="InnerAssignment"/>
     <module name="MissingOverride"/>
+    <module name="MissingSwitchDefault"/>
     <module name="ModifierOrder"/>
     <module name="NeedBraces"/>
     <module name="OneStatementPerLine"/>

@@ -268,6 +268,8 @@ public class Tab {
         sym.n = nonterminals.size();
         nonterminals.add(sym);
         break;
+      default:
+        break;
     }
     return sym;
   }
@@ -619,6 +621,8 @@ public class Tab {
         case Node.sync:
           trace.Write("                  ");
           break;
+        default:
+          break;
       }
       trace.WriteLine(Integer.toString(p.line), 5);
     }
@@ -741,6 +745,8 @@ public class Tab {
             fs.or(First0(p.sub, mark));
             break;
           }
+        default:
+          break;
       }
       if (!DelNode(p)) {
         break;
@@ -1311,6 +1317,8 @@ public class Tab {
       case 4:
         s += "contents of [...] or {...} must not be deletable";
         break;
+      default:
+        break;
     }
     errors.Warning(s);
   }
@@ -1414,6 +1422,8 @@ public class Tab {
           if (!rslvAllowed) {
             ResErr(p, "Warning: Misplaced resolver: no alternative.");
           }
+          break;
+        default:
           break;
       }
       if (p.up) {

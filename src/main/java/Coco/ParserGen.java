@@ -158,6 +158,8 @@ public class ParserGen {
       case syncErr:
         err.write("this symbol not expected in " + sym.name);
         break;
+      default:
+        break;
     }
     err.write("\"; break;");
   }
@@ -368,6 +370,8 @@ public class ParserGen {
           GenCode(p.sub, indent + 1, s1);
           Indent(indent);
           gen.println("}");
+          break;
+        default:
           break;
       }
       if (p.typ != Node.eps && p.typ != Node.sem && p.typ != Node.sync) {
