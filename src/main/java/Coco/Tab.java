@@ -1268,7 +1268,8 @@ public class Tab {
     }
     do {
       changed = false;
-      for (int i = 0; i < list.size(); i++) {
+      int i = 0;
+      while (i < list.size()) {
         CNode n = (CNode) list.get(i);
         onLeftSide = false;
         onRightSide = false;
@@ -1282,9 +1283,10 @@ public class Tab {
           }
         }
         if (!onLeftSide || !onRightSide) {
-          list.remove(n);
-          i--;
+          list.remove(i);
           changed = true;
+        } else {
+          i++;
         }
       }
     } while (changed);

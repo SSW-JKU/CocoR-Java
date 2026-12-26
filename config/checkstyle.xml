@@ -18,6 +18,7 @@
     <module name="InnerAssignment"/>
     <module name="MissingOverride"/>
     <module name="MissingSwitchDefault"/>
+    <module name="ModifiedControlVariable"/>
     <module name="ModifierOrder"/>
     <module name="NeedBraces"/>
     <module name="OneStatementPerLine"/>

@@ -51,17 +51,20 @@ public class Coco {
     System.out.println("Coco/R (Nov 23, 2023)");
     String srcName = null, nsName = null, frameDir = null, ddtString = null, outDir = null;
     int retVal = 1;
-    for (int i = 0; i < arg.length; i++) {
-      if (arg[i].equals("-package") && i < arg.length - 1) {
-        nsName = arg[++i].trim();
-      } else if (arg[i].equals("-frames") && i < arg.length - 1) {
-        frameDir = arg[++i].trim();
-      } else if (arg[i].equals("-trace") && i < arg.length - 1) {
-        ddtString = arg[++i].trim();
-      } else if (arg[i].equals("-o") && i < arg.length - 1) {
-        outDir = arg[++i].trim();
+    int i = 0;
+    while (i < arg.length) {
+      String option = arg[i++];
+      boolean hasValue = i < arg.length;
+      if (option.equals("-package") && hasValue) {
+        nsName = arg[i++].trim();
+      } else if (option.equals("-frames") && hasValue) {
+        frameDir = arg[i++].trim();
+      } else if (option.equals("-trace") && hasValue) {
+        ddtString = arg[i++].trim();
+      } else if (option.equals("-o") && hasValue) {
+        outDir = arg[i++].trim();
       } else {
-        srcName = arg[i];
+        srcName = option;
       }
     }
     if (arg.length > 0 && srcName != null) {

@@ -58,6 +58,11 @@ class CommandLineTest {
   }
 
   @Test
+  void treatsAnOptionWithoutValueAsTheGrammar() throws Exception {
+    assertResult(1, "Could not open file -package", coco(grammar, "-package"));
+  }
+
+  @Test
   void generatesNextToTheGrammarByDefault() throws Exception {
     assertResult(0, "0 errors detected", coco(grammar, "-frames", FRAMES));
     assertTrue(Files.exists(dir.resolve("Scanner.java")));
