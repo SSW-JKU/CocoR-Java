@@ -908,6 +908,7 @@ public class Parser {
 		Coco();
 		Expect(0);
 
+		scanner.buffer.Close();
 	}
 
 	private static final boolean[][] set = {

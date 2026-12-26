@@ -107,6 +107,7 @@ public class Parser {
 		la.val = "";		
 		Get();
 -->parseRoot
+		scanner.buffer.Close();
 	}
 
 	private static final boolean[][] set = {
