@@ -65,13 +65,13 @@ public class ParserGen {
 
   // --------------------------------------------------------------------------
 
-  void Indent(int n) {
+  void indent(int n) {
     for (int i = 1; i <= n; i++) {
       gen.print('\t');
     }
   }
 
-  boolean Overlaps(BitSet s1, BitSet s2) {
+  boolean overlaps(BitSet s1, BitSet s2) {
     int len = s1.length();
     for (int i = 0; i < len; ++i) {
       if (s1.get(i) && s2.get(i)) {
@@ -82,7 +82,7 @@ public class ParserGen {
   }
 
   // AW: use a switch if more than 5 alternatives and none starts with a resolver, no LL1 warning
-  boolean UseSwitch(Node p) {
+  boolean useSwitch(Node p) {
     BitSet s1, s2;
     if (p.typ != Node.alt) {
       return false;
@@ -90,9 +90,9 @@ public class ParserGen {
     int nAlts = 0;
     s1 = new BitSet(tab.terminals.size());
     while (p != null) {
-      s2 = tab.Expected0(p.sub, curSy);
+      s2 = tab.expected0(p.sub, curSy);
       // must not optimize with switch statement, if there are ll1 warnings
-      if (Overlaps(s1, s2)) {
+      if (overlaps(s1, s2)) {
         return false;
       }
       s1.or(s2);
@@ -106,34 +106,34 @@ public class ParserGen {
     return nAlts > 5;
   }
 
-  void CopySourcePart(Position pos, int indent) {
+  void copySourcePart(Position pos, int indent) {
     // Copy text described by pos from atg to gen
     int ch, i;
     if (pos != null) {
       buffer.setPos(pos.beg);
-      ch = buffer.Read();
-      Indent(indent);
+      ch = buffer.read();
+      indent(indent);
       done:
       while (buffer.getPos() <= pos.end) {
         while (ch == CR || ch == LF) { // eol is either CR or CRLF or LF
           gen.println();
-          Indent(indent);
+          indent(indent);
           if (ch == CR) {
-            ch = buffer.Read();
+            ch = buffer.read();
           } // skip CR
           if (ch == LF) {
-            ch = buffer.Read();
+            ch = buffer.read();
           } // skip LF
           for (i = 1; i <= pos.col && ch <= ' '; i++) {
             // skip blanks at beginning of line
-            ch = buffer.Read();
+            ch = buffer.read();
           }
           if (buffer.getPos() > pos.end) {
             break done;
           }
         }
         gen.print((char) ch);
-        ch = buffer.Read();
+        ch = buffer.read();
       }
       if (indent > 0) {
         gen.println();
@@ -141,13 +141,13 @@ public class ParserGen {
     }
   }
 
-  void GenErrorMsg(int errTyp, Symbol sym) {
+  void genErrorMsg(int errTyp, Symbol sym) {
     errorNr++;
     err.write(ls + "\t\t\tcase " + errorNr + ": s = \"");
     switch (errTyp) {
       case tErr:
         if (sym.name.charAt(0) == '"') {
-          err.write(tab.Escape(sym.name) + " expected");
+          err.write(tab.escape(sym.name) + " expected");
         } else {
           err.write(sym.name + " expected");
         }
@@ -164,9 +164,9 @@ public class ParserGen {
     err.write("\"; break;");
   }
 
-  int NewCondSet(BitSet s) {
+  int newCondSet(BitSet s) {
     for (int i = 1; i < symSet.size(); i++) { // skip symSet[0] (reserved for union of SYNC sets)
-      if (Sets.Equals(s, (BitSet) symSet.get(i))) {
+      if (Sets.equals(s, (BitSet) symSet.get(i))) {
         return i;
       }
     }
@@ -174,11 +174,11 @@ public class ParserGen {
     return symSet.size() - 1;
   }
 
-  void GenCond(BitSet s, Node p) {
+  void genCond(BitSet s, Node p) {
     if (p.typ == Node.rslv) {
-      CopySourcePart(p.pos, 0);
+      copySourcePart(p.pos, 0);
     } else {
-      int n = Sets.Elements(s);
+      int n = Sets.elements(s);
       if (n == 0) {
         gen.print("false"); // happens if an ANY set matches no symbol
       } else if (n <= maxTerm) {
@@ -193,12 +193,12 @@ public class ParserGen {
           }
         }
       } else {
-        gen.print("StartOf(" + NewCondSet(s) + ")");
+        gen.print("startOf(" + newCondSet(s) + ")");
       }
     }
   }
 
-  void PutCaseLabels(BitSet s) {
+  void putCaseLabels(BitSet s) {
     for (int i = 0; i < tab.terminals.size(); i++) {
       Symbol sym = (Symbol) tab.terminals.get(i);
       if (s.get(sym.n)) {
@@ -207,57 +207,57 @@ public class ParserGen {
     }
   }
 
-  void GenCode(Node p, int indent, BitSet isChecked) {
+  void genCode(Node p, int indent, BitSet isChecked) {
     Node p2;
     BitSet s1, s2;
     while (p != null) {
       switch (p.typ) {
         case Node.nt:
           {
-            Indent(indent);
+            indent(indent);
             if (p.retVar != null) {
               gen.print(p.retVar + " = ");
             }
             gen.print(p.sym.name + "(");
-            CopySourcePart(p.pos, 0);
+            copySourcePart(p.pos, 0);
             gen.println(");");
             break;
           }
         case Node.t:
           {
-            Indent(indent);
+            indent(indent);
             // assert: if isChecked[p.sym.n] is true, then isChecked contains only p.sym.n
             if (isChecked.get(p.sym.n)) {
-              gen.println("Get();");
+              gen.println("get();");
             } else {
-              gen.println("Expect(" + p.sym.n + ");");
+              gen.println("expect(" + p.sym.n + ");");
             }
             break;
           }
         case Node.wt:
           {
-            Indent(indent);
-            s1 = tab.Expected(p.next, curSy);
+            indent(indent);
+            s1 = tab.expected(p.next, curSy);
             s1.or(tab.allSyncSets);
-            gen.println("ExpectWeak(" + p.sym.n + ", " + NewCondSet(s1) + ");");
+            gen.println("expectWeak(" + p.sym.n + ", " + newCondSet(s1) + ");");
             break;
           }
         case Node.any:
           {
-            Indent(indent);
-            int acc = Sets.Elements(p.set);
-            if (tab.terminals.size() == (acc + 1) || (acc > 0 && Sets.Equals(p.set, isChecked))) {
+            indent(indent);
+            int acc = Sets.elements(p.set);
+            if (tab.terminals.size() == (acc + 1) || (acc > 0 && Sets.equals(p.set, isChecked))) {
               // either this ANY accepts any terminal (the + 1 = end of file), or exactly what's
               // allowed here
-              gen.println("Get();");
+              gen.println("get();");
             } else {
-              GenErrorMsg(altErr, curSy);
+              genErrorMsg(altErr, curSy);
               if (acc > 0) {
                 gen.print("if (");
-                GenCond(p.set, p);
-                gen.println(") Get(); else SynErr(" + errorNr + ");");
+                genCond(p.set, p);
+                gen.println(") get(); else synErr(" + errorNr + ");");
               } else {
-                gen.println("SynErr(" + errorNr + "); // ANY node that matches no symbol");
+                gen.println("synErr(" + errorNr + "); // ANY node that matches no symbol");
               }
             }
             break;
@@ -268,83 +268,83 @@ public class ParserGen {
           break; // nothing
         case Node.sem:
           {
-            CopySourcePart(p.pos, indent);
+            copySourcePart(p.pos, indent);
             break;
           }
         case Node.sync:
           {
-            Indent(indent);
-            GenErrorMsg(syncErr, curSy);
+            indent(indent);
+            genErrorMsg(syncErr, curSy);
             s1 = (BitSet) p.set.clone();
             gen.print("while (!(");
-            GenCond(s1, p);
+            genCond(s1, p);
             gen.print(")) {");
-            gen.print("SynErr(" + errorNr + "); Get();");
+            gen.print("synErr(" + errorNr + "); get();");
             gen.println("}");
             break;
           }
         case Node.alt:
           {
-            s1 = tab.First(p);
-            boolean equal = Sets.Equals(s1, isChecked);
-            boolean useSwitch = UseSwitch(p);
+            s1 = tab.first(p);
+            boolean equal = Sets.equals(s1, isChecked);
+            boolean useSwitch = useSwitch(p);
             if (useSwitch) {
-              Indent(indent);
+              indent(indent);
               gen.println("switch (la.kind) {");
             }
             p2 = p;
             while (p2 != null) {
-              s1 = tab.Expected(p2.sub, curSy);
-              Indent(indent);
+              s1 = tab.expected(p2.sub, curSy);
+              indent(indent);
               if (useSwitch) {
-                PutCaseLabels(s1);
+                putCaseLabels(s1);
                 gen.println("{");
               } else if (p2 == p) {
                 gen.print("if (");
-                GenCond(s1, p2.sub);
+                genCond(s1, p2.sub);
                 gen.println(") {");
               } else if (p2.down == null && equal) {
                 gen.println("} else {");
               } else {
                 gen.print("} else if (");
-                GenCond(s1, p2.sub);
+                genCond(s1, p2.sub);
                 gen.println(") {");
               }
-              GenCode(p2.sub, indent + 1, s1);
+              genCode(p2.sub, indent + 1, s1);
               if (useSwitch) {
-                Indent(indent);
+                indent(indent);
                 gen.println("\tbreak;");
-                Indent(indent);
+                indent(indent);
                 gen.println("}");
               }
               p2 = p2.down;
             }
-            Indent(indent);
+            indent(indent);
             if (equal) {
               gen.println("}");
             } else {
-              GenErrorMsg(altErr, curSy);
+              genErrorMsg(altErr, curSy);
               if (useSwitch) {
-                gen.println("default: SynErr(" + errorNr + "); break;");
-                Indent(indent);
+                gen.println("default: synErr(" + errorNr + "); break;");
+                indent(indent);
                 gen.println("}");
               } else {
                 gen.print("} ");
-                gen.println("else SynErr(" + errorNr + ");");
+                gen.println("else synErr(" + errorNr + ");");
               }
             }
             break;
           }
         case Node.iter:
           {
-            Indent(indent);
+            indent(indent);
             p2 = p.sub;
             gen.print("while (");
             if (p2.typ == Node.wt) {
-              s1 = tab.Expected(p2.next, curSy);
-              s2 = tab.Expected(p.next, curSy);
+              s1 = tab.expected(p2.next, curSy);
+              s2 = tab.expected(p.next, curSy);
               gen.print(
-                  "WeakSeparator(" + p2.sym.n + "," + NewCondSet(s1) + "," + NewCondSet(s2) + ") ");
+                  "weakSeparator(" + p2.sym.n + "," + newCondSet(s1) + "," + newCondSet(s2) + ") ");
               s1 = new BitSet(tab.terminals.size()); // for inner structure
               if (p2.up || p2.next == null) {
                 p2 = null;
@@ -352,23 +352,23 @@ public class ParserGen {
                 p2 = p2.next;
               }
             } else {
-              s1 = tab.First(p2);
-              GenCond(s1, p2);
+              s1 = tab.first(p2);
+              genCond(s1, p2);
             }
             gen.println(") {");
-            GenCode(p2, indent + 1, s1);
-            Indent(indent);
+            genCode(p2, indent + 1, s1);
+            indent(indent);
             gen.println("}");
             break;
           }
         case Node.opt:
-          s1 = tab.First(p.sub);
-          Indent(indent);
+          s1 = tab.first(p.sub);
+          indent(indent);
           gen.print("if (");
-          GenCond(s1, p.sub);
+          genCond(s1, p.sub);
           gen.println(") {");
-          GenCode(p.sub, indent + 1, s1);
-          Indent(indent);
+          genCode(p.sub, indent + 1, s1);
+          indent(indent);
           gen.println("}");
           break;
         default:
@@ -384,7 +384,7 @@ public class ParserGen {
     }
   }
 
-  void GenTokens() {
+  void genTokens() {
     // foreach (Symbol sym in Symbol.terminals) {
     for (int i = 0; i < tab.terminals.size(); i++) {
       Symbol sym = (Symbol) tab.terminals.get(i);
@@ -394,25 +394,25 @@ public class ParserGen {
     }
   }
 
-  void GenPragmas() {
+  void genPragmas() {
     for (int i = 0; i < tab.pragmas.size(); i++) {
       Symbol sym = (Symbol) tab.pragmas.get(i);
       gen.println("\tpublic static final int _" + sym.name + " = " + sym.n + ";");
     }
   }
 
-  void GenCodePragmas() {
+  void genCodePragmas() {
     // foreach (Symbol sym in Symbol.pragmas) {
     for (int i = 0; i < tab.pragmas.size(); i++) {
       Symbol sym = (Symbol) tab.pragmas.get(i);
       gen.println();
       gen.println("\t\t\tif (la.kind == " + sym.n + ") {");
-      CopySourcePart(sym.semPos, 4);
+      copySourcePart(sym.semPos, 4);
       gen.print("\t\t\t}");
     }
   }
 
-  void GenProductions() {
+  void genProductions() {
     for (int i = 0; i < tab.nonterminals.size(); i++) {
       Symbol sym = (Symbol) tab.nonterminals.get(i);
       curSy = sym;
@@ -423,13 +423,13 @@ public class ParserGen {
         gen.print(sym.retType + " ");
       }
       gen.print(sym.name + "(");
-      CopySourcePart(sym.attrPos, 0);
+      copySourcePart(sym.attrPos, 0);
       gen.println(") {");
       if (sym.retVar != null) {
         gen.println("\t\t" + sym.retType + " " + sym.retVar + ";");
       }
-      CopySourcePart(sym.semPos, 2);
-      GenCode(sym.graph, 2, new BitSet(tab.terminals.size()));
+      copySourcePart(sym.semPos, 2);
+      genCode(sym.graph, 2, new BitSet(tab.terminals.size()));
       if (sym.retVar != null) {
         gen.println("\t\treturn " + sym.retVar + ";");
       }
@@ -438,7 +438,7 @@ public class ParserGen {
     }
   }
 
-  void InitSets() {
+  void initSets() {
     for (int i = 0; i < symSet.size(); i++) {
       BitSet s = (BitSet) symSet.get(i);
       gen.print("\t\t{");
@@ -464,24 +464,24 @@ public class ParserGen {
     }
   }
 
-  public void WriteParser() {
+  public void writeParser() {
     Generator g = new Generator(tab);
-    int oldPos = buffer.getPos(); // Buffer.pos is modified by CopySourcePart
+    int oldPos = buffer.getPos(); // Buffer.pos is modified by copySourcePart
     symSet.add(tab.allSyncSets);
 
-    fram = g.OpenFrame("Parser.frame");
-    gen = g.OpenGen("Parser.java");
+    fram = g.openFrame("Parser.frame");
+    gen = g.openGen("Parser.java");
     err = new StringWriter();
     // foreach (Symbol sym in Symbol.terminals)
     for (int i = 0; i < tab.terminals.size(); i++) {
       Symbol sym = (Symbol) tab.terminals.get(i);
-      GenErrorMsg(tErr, sym);
+      genErrorMsg(tErr, sym);
     }
 
-    OnWriteParserInitializationDone();
+    onWriteParserInitializationDone();
 
-    g.GenCopyright();
-    g.SkipFramePart("-->begin");
+    g.genCopyright();
+    g.skipFramePart("-->begin");
 
     if (tab.nsName != null && tab.nsName.length() > 0) {
       gen.print("package ");
@@ -491,28 +491,28 @@ public class ParserGen {
     if (usingPos != null) {
       gen.println();
       gen.println();
-      CopySourcePart(usingPos, 0);
+      copySourcePart(usingPos, 0);
     }
-    g.CopyFramePart("-->constants");
-    GenTokens();
+    g.copyFramePart("-->constants");
+    genTokens();
     gen.println("\tpublic static final int maxT = " + (tab.terminals.size() - 1) + ";");
-    GenPragmas();
-    g.CopyFramePart("-->declarations");
-    CopySourcePart(tab.semDeclPos, 0);
-    g.CopyFramePart("-->pragmas");
-    GenCodePragmas();
-    g.CopyFramePart("-->productions");
-    GenProductions();
-    g.CopyFramePart("-->parseRoot");
+    genPragmas();
+    g.copyFramePart("-->declarations");
+    copySourcePart(tab.semDeclPos, 0);
+    g.copyFramePart("-->pragmas");
+    genCodePragmas();
+    g.copyFramePart("-->productions");
+    genProductions();
+    g.copyFramePart("-->parseRoot");
     gen.println("\t\t" + tab.gramSy.name + "();");
     if (tab.checkEOF) {
-      gen.println("\t\tExpect(0);");
+      gen.println("\t\texpect(0);");
     }
-    g.CopyFramePart("-->initialization");
-    InitSets();
-    g.CopyFramePart("-->errors");
+    g.copyFramePart("-->initialization");
+    initSets();
+    g.copyFramePart("-->errors");
     gen.print(err.toString());
-    g.CopyFramePart(null);
+    g.copyFramePart(null);
     gen.close();
     buffer.setPos(oldPos);
   }
@@ -520,17 +520,17 @@ public class ParserGen {
   // Override this method if you need to replace anything before the parser is written.
   // This can be used by plugins to catch the generated parser, e.g., this is used by the
   // Eclipse Plugin of the Institue for System Software.
-  protected void OnWriteParserInitializationDone() {
+  protected void onWriteParserInitializationDone() {
     // nothing to do
   }
 
-  public void WriteStatistics() {
-    trace.WriteLine();
-    trace.WriteLine(tab.terminals.size() + " terminals");
-    trace.WriteLine(
+  public void writeStatistics() {
+    trace.writeLine();
+    trace.writeLine(tab.terminals.size() + " terminals");
+    trace.writeLine(
         tab.terminals.size() + tab.pragmas.size() + tab.nonterminals.size() + " symbols");
-    trace.WriteLine(tab.nodes.size() + " nodes");
-    trace.WriteLine(symSet.size() + " sets");
+    trace.writeLine(tab.nodes.size() + " nodes");
+    trace.writeLine(symSet.size() + " sets");
   }
 
   public ParserGen(Parser parser) {

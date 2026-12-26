@@ -12,7 +12,7 @@ class CharSetTest {
   private static CharSet of(String chars) {
     CharSet s = new CharSet();
     for (char ch : chars.toCharArray()) {
-      s.Set(ch);
+      s.set(ch);
     }
     return s;
   }
@@ -29,9 +29,9 @@ class CharSetTest {
   @Test
   void emptySet() {
     CharSet s = new CharSet();
-    assertEquals(0, s.Elements());
-    assertEquals(-1, s.First());
-    assertFalse(s.Get('a'));
+    assertEquals(0, s.elements());
+    assertEquals(-1, s.first());
+    assertFalse(s.get('a'));
   }
 
   @Test
@@ -46,60 +46,60 @@ class CharSetTest {
   @Test
   void membership() {
     CharSet s = of("bcdx");
-    assertEquals(4, s.Elements());
-    assertEquals('b', s.First());
-    assertTrue(s.Get('c'));
-    assertFalse(s.Get('a'));
-    assertFalse(s.Get('e'));
-    assertFalse(s.Get('z'));
+    assertEquals(4, s.elements());
+    assertEquals('b', s.first());
+    assertTrue(s.get('c'));
+    assertFalse(s.get('a'));
+    assertFalse(s.get('e'));
+    assertFalse(s.get('z'));
   }
 
   @Test
   void setOperations() {
     CharSet or = of("abc");
-    or.Or(of("cde"));
+    or.or(of("cde"));
     assertEquals("[ae]", ranges(or));
 
     CharSet and = of("abc");
-    and.And(of("bcd"));
+    and.and(of("bcd"));
     assertEquals("[bc]", ranges(and));
 
     CharSet diff = of("abc");
-    diff.Subtract(of("b"));
+    diff.subtract(of("b"));
     assertEquals("[aa][cc]", ranges(diff));
 
     CharSet none = of("abc");
-    none.Subtract(of("abc"));
+    none.subtract(of("abc"));
     assertNull(none.head);
   }
 
   @Test
   void comparisons() {
-    assertTrue(of("abx").Equals(of("xba")));
-    assertFalse(of("ab").Equals(of("abx")));
-    assertFalse(of("ab").Equals(of("ac")));
+    assertTrue(of("abx").sameElements(of("xba")));
+    assertFalse(of("ab").sameElements(of("abx")));
+    assertFalse(of("ab").sameElements(of("ac")));
 
-    assertTrue(of("abc").Includes(of("ac")));
-    assertFalse(of("abc").Includes(of("cd")));
+    assertTrue(of("abc").includes(of("ac")));
+    assertFalse(of("abc").includes(of("cd")));
 
-    assertTrue(of("abc").Intersects(of("cd")));
-    assertFalse(of("abc").Intersects(of("de")));
+    assertTrue(of("abc").intersects(of("cd")));
+    assertFalse(of("abc").intersects(of("de")));
   }
 
   @Test
   void cloneIsIndependent() {
     CharSet original = of("abx");
-    CharSet copy = original.Clone();
-    assertTrue(original.Equals(copy));
+    CharSet copy = original.copy();
+    assertTrue(original.sameElements(copy));
 
-    copy.Set('c');
-    assertFalse(original.Get('c'));
+    copy.set('c');
+    assertFalse(original.get('c'));
   }
 
   @Test
   void fillCoversAllCharacters() {
     CharSet s = new CharSet();
-    s.Fill();
-    assertEquals(Character.MAX_VALUE + 1, s.Elements());
+    s.fill();
+    assertEquals(Character.MAX_VALUE + 1, s.elements());
   }
 }

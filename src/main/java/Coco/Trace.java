@@ -39,7 +39,7 @@ public class Trace {
   File file; /* pdt */
   PrintWriter w;
 
-  private void CheckOpen() {
+  private void checkOpen() {
     if (w == null) {
       try {
         w = new PrintWriter(new BufferedWriter(new FileWriter(file, false))); /* pdt */
@@ -71,32 +71,32 @@ public class Trace {
     }
   }
 
-  public void Write(String s) {
-    CheckOpen();
+  public void write(String s) {
+    checkOpen();
     w.print(s);
   }
 
   // writes a string with a minimum length of |w| characters
-  public void Write(String s, int w) {
-    Write(formatString(s, w));
+  public void write(String s, int w) {
+    write(formatString(s, w));
   }
 
-  public void WriteLine() {
-    CheckOpen();
+  public void writeLine() {
+    checkOpen();
     w.println();
   }
 
-  public void WriteLine(String s) {
-    CheckOpen();
+  public void writeLine(String s) {
+    checkOpen();
     w.println(s);
   }
 
-  public void WriteLine(String s, int w) {
-    CheckOpen();
-    WriteLine(formatString(s, w));
+  public void writeLine(String s, int w) {
+    checkOpen();
+    writeLine(formatString(s, w));
   }
 
-  public void Close() {
+  public void close() {
     /* pdt */
     if (w != null) {
       w.close();

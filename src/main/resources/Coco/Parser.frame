@@ -47,20 +47,20 @@ public class Parser {
 		errors = new Errors();
 	}
 
-	void SynErr (int n) {
-		if (errDist >= minErrDist) errors.SynErr(la.line, la.col, n);
+	void synErr (int n) {
+		if (errDist >= minErrDist) errors.synErr(la.line, la.col, n);
 		errDist = 0;
 	}
 
-	public void SemErr (String msg) {
-		if (errDist >= minErrDist) errors.SemErr(t.line, t.col, msg);
+	public void semErr (String msg) {
+		if (errDist >= minErrDist) errors.semErr(t.line, t.col, msg);
 		errDist = 0;
 	}
 	
-	void Get () {
+	void get () {
 		for (;;) {
 			t = la;
-			la = scanner.Scan();
+			la = scanner.scan();
 			if (la.kind <= maxT) {
 				++errDist;
 				break;
@@ -70,44 +70,44 @@ public class Parser {
 		}
 	}
 	
-	void Expect (int n) {
-		if (la.kind==n) Get(); else { SynErr(n); }
+	void expect (int n) {
+		if (la.kind==n) get(); else { synErr(n); }
 	}
 	
-	boolean StartOf (int s) {
+	boolean startOf (int s) {
 		return set[s][la.kind];
 	}
 	
-	void ExpectWeak (int n, int follow) {
-		if (la.kind == n) Get();
+	void expectWeak (int n, int follow) {
+		if (la.kind == n) get();
 		else {
-			SynErr(n);
-			while (!StartOf(follow)) Get();
+			synErr(n);
+			while (!startOf(follow)) get();
 		}
 	}
 	
-	boolean WeakSeparator (int n, int syFol, int repFol) {
+	boolean weakSeparator (int n, int syFol, int repFol) {
 		int kind = la.kind;
-		if (kind == n) { Get(); return true; }
-		else if (StartOf(repFol)) return false;
+		if (kind == n) { get(); return true; }
+		else if (startOf(repFol)) return false;
 		else {
-			SynErr(n);
+			synErr(n);
 			while (!(set[syFol][kind] || set[repFol][kind] || set[0][kind])) {
-				Get();
+				get();
 				kind = la.kind;
 			}
-			return StartOf(syFol);
+			return startOf(syFol);
 		}
 	}
 	
 -->productions
 
-	public void Parse() {
+	public void parse() {
 		la = new Token();
 		la.val = "";		
-		Get();
+		get();
 -->parseRoot
-		scanner.buffer.Close();
+		scanner.buffer.close();
 	}
 
 	private static final boolean[][] set = {
@@ -132,7 +132,7 @@ class Errors {
 		errorStream.println(b.toString());
 	}
 	
-	public void SynErr (int line, int col, int n) {
+	public void synErr (int line, int col, int n) {
 		String s;
 		switch (n) {-->errors
 			default: s = "error " + n; break;
@@ -141,21 +141,21 @@ class Errors {
 		count++;
 	}
 
-	public void SemErr (int line, int col, String s) {	
+	public void semErr (int line, int col, String s) {	
 		printMsg(line, col, s);
 		count++;
 	}
 	
-	public void SemErr (String s) {
+	public void semErr (String s) {
 		errorStream.println(s);
 		count++;
 	}
 	
-	public void Warning (int line, int col, String s) {	
+	public void warning (int line, int col, String s) {	
 		printMsg(line, col, s);
 	}
 	
-	public void Warning (String s) {
+	public void warning (String s) {
 		errorStream.println(s);
 	}
 } // Errors

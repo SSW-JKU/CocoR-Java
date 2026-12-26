@@ -78,7 +78,7 @@ class Buffer {
 			bufStart = Integer.MAX_VALUE; // nothing in buffer so far
 			if (fileLen > 0) setPos(0); // setup buffer to position 0 (start)
 			else bufPos = 0; // index 0 is already after the file, thus setPos(0) is invalid
-			if (bufLen == fileLen) Close();
+			if (bufLen == fileLen) close();
 		} catch (IOException e) {
 			throw new FatalError("Could not open file " + fileName);
 		}
@@ -98,7 +98,7 @@ class Buffer {
 		b.file = null;
 	}
 
-	protected void Close() {
+	protected void close() {
 		if (file != null) {
 			try {
 				file.close();
@@ -109,34 +109,34 @@ class Buffer {
 		}
 	}
 
-	public int Read() {
+	public int read() {
 		if (bufPos < bufLen) {
 			return buf[bufPos++] & 0xff;  // mask out sign bits
 		} else if (getPos() < fileLen) {
 			setPos(getPos());         // shift buffer start to pos
 			return buf[bufPos++] & 0xff; // mask out sign bits
-		} else if (stream != null && ReadNextStreamChunk() > 0) {
+		} else if (stream != null && readNextStreamChunk() > 0) {
 			return buf[bufPos++] & 0xff;  // mask out sign bits
 		} else {
 			return EOF;
 		}
 	}
 
-	public int Peek() {
+	public int peek() {
 		int curPos = getPos();
-		int ch = Read();
+		int ch = read();
 		setPos(curPos);
 		return ch;
 	}
 
 	// beg .. begin, zero-based, inclusive, in byte
 	// end .. end, zero-based, exclusive, in byte
-	public String GetString(int beg, int end) {
+	public String getString(int beg, int end) {
 		int len = 0;
 		char[] buf = new char[end - beg];
 		int oldPos = getPos();
 		setPos(beg);
-		while (getPos() < end) buf[len++] = (char) Read();
+		while (getPos() < end) buf[len++] = (char) read();
 		setPos(oldPos);
 		return new String(buf, 0, len);
 	}
@@ -151,7 +151,7 @@ class Buffer {
 			// is not seek-able e.g. network or console,
 			// thus we have to read the stream manually till
 			// the wanted position is in sight.
-			while (value >= fileLen && ReadNextStreamChunk() > 0);
+			while (value >= fileLen && readNextStreamChunk() > 0);
 		}
 
 		if (value < 0 || value > fileLen) {
@@ -177,7 +177,7 @@ class Buffer {
 	// Read the next chunk of bytes from the stream, increases the buffer
 	// if needed and updates the fields fileLen and bufLen.
 	// Returns the number of bytes read.
-	private int ReadNextStreamChunk() {
+	private int readNextStreamChunk() {
 		int free = buf.length - bufLen;
 		if (free == 0) {
 			// in the case of a growing input stream
@@ -209,10 +209,10 @@ class Buffer {
 class UTF8Buffer extends Buffer {
 	UTF8Buffer(Buffer b) { super(b); }
 
-	public int Read() {
+	public int read() {
 		int ch;
 		do {
-			ch = super.Read();
+			ch = super.read();
 			// until we find a utf8 start (0xxxxxxx or 11xxxxxx)
 		} while ((ch >= 128) && ((ch & 0xC0) != 0xC0) && (ch != EOF));
 		if (ch < 128 || ch == EOF) {
@@ -220,20 +220,20 @@ class UTF8Buffer extends Buffer {
 			// 0xxxxxxx or end of file character
 		} else if ((ch & 0xF0) == 0xF0) {
 			// 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
-			int c1 = ch & 0x07; ch = super.Read();
-			int c2 = ch & 0x3F; ch = super.Read();
-			int c3 = ch & 0x3F; ch = super.Read();
+			int c1 = ch & 0x07; ch = super.read();
+			int c2 = ch & 0x3F; ch = super.read();
+			int c3 = ch & 0x3F; ch = super.read();
 			int c4 = ch & 0x3F;
 			ch = (((((c1 << 6) | c2) << 6) | c3) << 6) | c4;
 		} else if ((ch & 0xE0) == 0xE0) {
 			// 1110xxxx 10xxxxxx 10xxxxxx
-			int c1 = ch & 0x0F; ch = super.Read();
-			int c2 = ch & 0x3F; ch = super.Read();
+			int c1 = ch & 0x0F; ch = super.read();
+			int c2 = ch & 0x3F; ch = super.read();
 			int c3 = ch & 0x3F;
 			ch = (((c1 << 6) | c2) << 6) | c3;
 		} else if ((ch & 0xC0) == 0xC0) {
 			// 110xxxxx 10xxxxxx
-			int c1 = ch & 0x1F; ch = super.Read();
+			int c1 = ch & 0x1F; ch = super.read();
 			int c2 = ch & 0x3F;
 			ch = (c1 << 6) | c2;
 		}
@@ -289,7 +289,7 @@ public class Scanner {
 	Token tokens;      // list of tokens already peeked (first token is a dummy)
 	Token pt;          // current peek token
 	
-	char[] tval = new char[16]; // token text used in NextToken(), dynamically enlarged
+	char[] tval = new char[16]; // token text used in nextToken(), dynamically enlarged
 	int tlen;          // length of current token
 
 
@@ -301,45 +301,45 @@ public class Scanner {
 	
 	public Scanner (String fileName) {
 		buffer = new Buffer(fileName);
-		Init();
+		init();
 	}
 	
 	public Scanner(InputStream s) {
 		buffer = new Buffer(s);
-		Init();
+		init();
 	}
 	
-	void Init () {
+	void init () {
 		pos = -1; line = 1; col = 0; charPos = -1;
 		oldEols = 0;
-		NextCh();
+		nextCh();
 		if (ch == 0xEF) { // check optional byte order mark for UTF-8
-			NextCh(); int ch1 = ch;
-			NextCh(); int ch2 = ch;
+			nextCh(); int ch1 = ch;
+			nextCh(); int ch2 = ch;
 			if (ch1 != 0xBB || ch2 != 0xBF) {
 				throw new FatalError("Illegal byte order mark at start of file");
 			}
 			buffer = new UTF8Buffer(buffer); col = 0; charPos = -1;
-			NextCh();
+			nextCh();
 		}
 		pt = tokens = new Token();  // first token is a dummy
 	}
 	
-	void NextCh() {
+	void nextCh() {
 		if (oldEols > 0) { ch = EOL; oldEols--; }
 		else {
 			pos = buffer.getPos();
 			// buffer reads unicode chars, if UTF8 has been detected
-			ch = buffer.Read(); col++; charPos++;
+			ch = buffer.read(); col++; charPos++;
 			// replace isolated '\r' by '\n' in order to make
 			// eol handling uniform across Windows, Unix and Mac
-			if (ch == '\r' && buffer.Peek() != '\n') ch = EOL;
+			if (ch == '\r' && buffer.peek() != '\n') ch = EOL;
 			if (ch == EOL) { line++; col = 0; }
 		}
 -->casing
 	}
 	
-	void AddCh() {
+	void addCh() {
 		if (tlen >= tval.length) {
 			char[] newBuf = new char[2 * tval.length];
 			System.arraycopy(tval, 0, newBuf, 0, tval.length);
@@ -347,14 +347,14 @@ public class Scanner {
 		}
 		if (ch != Buffer.EOF) {
 -->casing2
-			NextCh();
+			nextCh();
 		}
 
 	}
 	
 -->comments
 
-	void CheckLiteral() {
+	void checkLiteral() {
 		String val = t.val;
 -->casing3
 		Object kind = literals.get(val);
@@ -363,17 +363,17 @@ public class Scanner {
 		}
 	}
 
-	Token NextToken() {
+	Token nextToken() {
 		while (ch == ' ' ||
 -->scan1
-		) NextCh();
+		) nextCh();
 -->scan2
 		int recKind = noSym;
 		int recEnd = pos;
 		t = new Token();
 		t.pos = pos; t.col = col; t.line = line; t.charPos = charPos;
 		int state = start.state(ch);
-		tlen = 0; AddCh();
+		tlen = 0; addCh();
 
 		loop: for (;;) {
 			switch (state) {
@@ -381,7 +381,7 @@ public class Scanner {
 				case 0: {
 					if (recKind != noSym) {
 						tlen = recEnd - t.pos;
-						SetScannerBehindT();
+						setScannerBehindT();
 					}
 					t.kind = recKind; break loop;
 				} // NextCh already done
@@ -392,17 +392,17 @@ public class Scanner {
 		return t;
 	}
 	
-	private void SetScannerBehindT() {
+	private void setScannerBehindT() {
 		buffer.setPos(t.pos);
-		NextCh();
+		nextCh();
 		line = t.line; col = t.col; charPos = t.charPos;
-		for (int i = 0; i < tlen; i++) NextCh();
+		for (int i = 0; i < tlen; i++) nextCh();
 	}
 	
 	// get the next token (possibly a token already seen during peeking)
-	public Token Scan () {
+	public Token scan () {
 		if (tokens.next == null) {
-			return NextToken();
+			return nextToken();
 		} else {
 			pt = tokens = tokens.next;
 			return tokens;
@@ -410,10 +410,10 @@ public class Scanner {
 	}
 
 	// get the next token, ignore pragmas
-	public Token Peek () {
+	public Token peek () {
 		do {
 			if (pt.next == null) {
-				pt.next = NextToken();
+				pt.next = nextToken();
 			}
 			pt = pt.next;
 		} while (pt.kind > maxT); // skip pragmas
@@ -422,6 +422,6 @@ public class Scanner {
 	}
 
 	// make sure that peeking starts at current scan position
-	public void ResetPeek () { pt = tokens; }
+	public void resetPeek () { pt = tokens; }
 
 } // end Scanner

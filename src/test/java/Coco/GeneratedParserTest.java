@@ -51,7 +51,7 @@ class GeneratedParserTest {
       = Factor<out n, 1> {'*' Factor<out m, 1> (. n *= m; .)}.
       Factor<out int n, int sign>         (. n = 0; .)
       = number                            (. n = sign * Integer.parseInt(t.val); .)
-      | ident                             (. if (!vars.containsKey(t.val)) SemErr("undefined " + t.val);
+      | ident                             (. if (!vars.containsKey(t.val)) semErr("undefined " + t.val);
                                              else n = sign * vars.get(t.val); .)
       | '-' Factor<out n, -sign>
       | '(' Expr<out n> ')'               (. n *= sign; .).
@@ -144,7 +144,7 @@ class GeneratedParserTest {
     GeneratedParser p =
         parse(
             "COMPILER T public String s;\n"
-                + "  boolean isAssign() { Token x = scanner.Peek(); scanner.ResetPeek();"
+                + "  boolean isAssign() { Token x = scanner.peek(); scanner.resetPeek();"
                 + " return x.val.equals(\"=\"); }\n"
                 + LETTERS_AND_DIGITS
                 + "TOKENS id = letter {letter}. num = digit {digit}.\n"

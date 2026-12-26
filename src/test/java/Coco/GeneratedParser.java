@@ -47,7 +47,7 @@ class GeneratedParser {
       Object errors = parser.getClass().getField("errors").get(parser);
       field(errors, "errorStream").set(errors, new PrintStream(out, true, StandardCharsets.UTF_8));
 
-      parser.getClass().getMethod("Parse").invoke(parser);
+      parser.getClass().getMethod("parse").invoke(parser);
       return new GeneratedParser(
           parser, field(errors, "count").getInt(errors), out.toString(StandardCharsets.UTF_8));
     }

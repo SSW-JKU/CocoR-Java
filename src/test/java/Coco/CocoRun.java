@@ -34,12 +34,12 @@ class CocoRun {
     parser.tab.nsName = pkg;
     parser.tab.frameDir = frames.toString();
     parser.tab.outDir = outDir.toString();
-    parser.tab.SetDDT(trace);
+    parser.tab.setDDT(trace);
 
     try {
-      parser.Parse();
+      parser.parse();
     } finally {
-      parser.trace.Close();
+      parser.trace.close();
     }
   }
 

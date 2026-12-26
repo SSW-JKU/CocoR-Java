@@ -68,11 +68,11 @@ TOKENS
   char      = '\'' ( charCh | '\\' printable { hex } ) '\''.
 
 PRAGMAS
-  ddtSym    = '$' { digit | letter }.    (. tab.SetDDT(la.val); .)
+  ddtSym    = '$' { digit | letter }.    (. tab.setDDT(la.val); .)
   optionSym = '$' letter { letter } '='
               { digit | letter
               | '-' | '.' | ':'
-              }.                         (. tab.SetOption(la.val); .)
+              }.                         (. tab.setOption(la.val); .)
 
 COMMENTS FROM "/*" TO "*/" NESTED
 COMMENTS FROM "//" TO lf
@@ -104,22 +104,22 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
     "FROM" TokenExpr<out g1>
     "TO" TokenExpr<out g2>
     [ "NESTED"                  (. nested = true; .)
-    ]                           (. dfa.NewComment(g1.l, g2.l, nested); .)
+    ]                           (. dfa.newComment(g1.l, g2.l, nested); .)
   }
-  { "IGNORE" Set<out s>         (. tab.ignored.Or(s); .)
+  { "IGNORE" Set<out s>         (. tab.ignored.or(s); .)
   }
 
   SYNC
-  "PRODUCTIONS"                 (. if (genScanner) dfa.MakeDeterministic();
-                                   tab.DeleteNodes();
+  "PRODUCTIONS"                 (. if (genScanner) dfa.makeDeterministic();
+                                   tab.deleteNodes();
                                  .)
-  { ident                       (. sym = tab.FindSym(t.val);
+  { ident                       (. sym = tab.findSym(t.val);
                                    boolean undef = sym == null;
-                                   if (undef) sym = tab.NewSym(Node.nt, t.val, t.line);
+                                   if (undef) sym = tab.newSym(Node.nt, t.val, t.line);
                                    else {
                                      if (sym.typ == Node.nt) {
-                                       if (sym.graph != null) SemErr("name declared twice");
-                                     } else SemErr("this symbol kind not allowed on left side of production");
+                                       if (sym.graph != null) semErr("name declared twice");
+                                     } else semErr("this symbol kind not allowed on left side of production");
                                      sym.line = t.line;
                                    }
                                    boolean noAttrs = sym.attrPos == null;
@@ -130,46 +130,46 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
     [ AttrDecl<sym> ]           (. if (!undef)
                                      if (noAttrs != (sym.attrPos == null)
                                        || noRet != (sym.retVar == null))
-                                       SemErr("attribute mismatch between declaration and use of this symbol");
+                                       semErr("attribute mismatch between declaration and use of this symbol");
                                  .)
     [ SemText<out sym.semPos> ]
     WEAK '='
     Expression<out g>           (. sym.graph = g.l;
-                                   tab.Finish(g);
+                                   tab.finish(g);
                                  .)
     WEAK '.'
   }
   "END" ident                   (. if (gramName.compareTo(t.val) != 0)
-                                     SemErr("name does not match grammar name");
-                                   tab.gramSy = tab.FindSym(gramName);
+                                     semErr("name does not match grammar name");
+                                   tab.gramSy = tab.findSym(gramName);
                                    if (tab.gramSy == null)
-                                     SemErr("missing production for grammar name");
+                                     semErr("missing production for grammar name");
                                    else {
                                      sym = tab.gramSy;
                                      if (sym.attrPos != null)
-                                       SemErr("grammar symbol must not have attributes");
+                                       semErr("grammar symbol must not have attributes");
                                    }
-                                   tab.noSym = tab.NewSym(Node.t, "???", 0); // noSym gets highest number
-                                   tab.SetupAnys();
-                                   tab.RenumberPragmas();
-                                   if (tab.ddt[2]) tab.PrintNodes();
+                                   tab.noSym = tab.newSym(Node.t, "???", 0); // noSym gets highest number
+                                   tab.setupAnys();
+                                   tab.renumberPragmas();
+                                   if (tab.ddt[2]) tab.printNodes();
                                    if (errors.count == 0) {
                                      System.out.println("checking");
-                                     tab.CompSymbolSets();
-                                     if (tab.ddt[7]) tab.XRef();
-                                     if (tab.GrammarOk()) {
+                                     tab.compSymbolSets();
+                                     if (tab.ddt[7]) tab.xRef();
+                                     if (tab.grammarOk()) {
                                        System.out.print("parser");
-                                       pgen.WriteParser();
+                                       pgen.writeParser();
                                        if (genScanner) {
                                          System.out.print(" + scanner");
-                                         dfa.WriteScanner();
-                                         if (tab.ddt[0]) dfa.PrintStates();
+                                         dfa.writeScanner();
+                                         if (tab.ddt[0]) dfa.printStates();
                                        }
                                        System.out.println(" generated");
-                                       if (tab.ddt[8]) pgen.WriteStatistics();
+                                       if (tab.ddt[8]) pgen.writeStatistics();
                                      }
                                    }
-                                   if (tab.ddt[6]) tab.PrintSymbolTable();
+                                   if (tab.ddt[6]) tab.printSymbolTable();
                                  .)
   '.'
 .
@@ -179,11 +179,11 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
 SetDecl                         (. CharSet s; .)
 =
   ident                         (. String name = t.val;
-                                   CharClass c = tab.FindCharClass(name);
-                                   if (c != null) SemErr("name declared twice");
+                                   CharClass c = tab.findCharClass(name);
+                                   if (c != null) semErr("name declared twice");
                                  .)
-  '=' Set<out s>                (. if (s.Elements() == 0) SemErr("character set must not be empty");
-                                   c = tab.NewCharClass(name, s);
+  '=' Set<out s>                (. if (s.elements() == 0) semErr("character set must not be empty");
+                                   c = tab.newCharClass(name, s);
                                  .)
   '.'
 .
@@ -193,8 +193,8 @@ SetDecl                         (. CharSet s; .)
 Set<out CharSet s>              (. CharSet s2; .)
 =
   SimSet<out s>
-  { '+' SimSet<out s2>          (. s.Or(s2); .)
-  | '-' SimSet<out s2>          (. s.Subtract(s2); .)
+  { '+' SimSet<out s2>          (. s.or(s2); .)
+  | '-' SimSet<out s2>          (. s.subtract(s2); .)
   }
 .
 
@@ -202,18 +202,18 @@ Set<out CharSet s>              (. CharSet s2; .)
 
 SimSet<out CharSet s>           (. int n1, n2; .)
 =                               (. s = new CharSet(); .)
-( ident                         (. CharClass c = tab.FindCharClass(t.val);
-                                   if (c == null) SemErr("undefined name"); else s.Or(c.set);
+( ident                         (. CharClass c = tab.findCharClass(t.val);
+                                   if (c == null) semErr("undefined name"); else s.or(c.set);
                                  .)
 | string                        (. String name = t.val;
-                                   name = tab.Unescape(name.substring(1, name.length()-1));
+                                   name = tab.unescape(name.substring(1, name.length()-1));
                                    for (int i = 0; i < name.length(); i++)
-                                     if (dfa.ignoreCase) s.Set(Character.toLowerCase(name.charAt(i)));
-                                     else s.Set(name.charAt(i)); .)
-| Char<out n1>                  (. s.Set(n1); .)
-  [ ".." Char<out n2>           (. for (int i = n1; i <= n2; i++) s.Set(i); .)
+                                     if (dfa.ignoreCase) s.set(Character.toLowerCase(name.charAt(i)));
+                                     else s.set(name.charAt(i)); .)
+| Char<out n1>                  (. s.set(n1); .)
+  [ ".." Char<out n2>           (. for (int i = n1; i <= n2; i++) s.set(i); .)
   ]
-| "ANY"                         (. s = new CharSet(); s.Fill(); .)
+| "ANY"                         (. s = new CharSet(); s.fill(); .)
 )
 .
 
@@ -222,9 +222,9 @@ SimSet<out CharSet s>           (. int n1, n2; .)
 Char<out int n>
 =
   char                          (. String name = t.val; n = 0;
-                                   name = tab.Unescape(name.substring(1, name.length()-1));
+                                   name = tab.unescape(name.substring(1, name.length()-1));
                                    if (name.length() == 1) n = name.charAt(0);
-                                   else SemErr("unacceptable character value");
+                                   else semErr("unacceptable character value");
                                    if (dfa.ignoreCase && (char)n >= 'A' && (char)n <= 'Z') n += 32;
                                  .)
 .
@@ -233,31 +233,31 @@ Char<out int n>
 
 TokenDecl<int typ>              (. SymInfo s; Symbol sym; Graph g; .)
 =
-  Sym<out s>                    (. sym = tab.FindSym(s.name);
-                                   if (sym != null) SemErr("name declared twice");
+  Sym<out s>                    (. sym = tab.findSym(s.name);
+                                   if (sym != null) semErr("name declared twice");
                                    else {
-                                     sym = tab.NewSym(typ, s.name, t.line);
+                                     sym = tab.newSym(typ, s.name, t.line);
                                      sym.tokenKind = Symbol.fixedToken;
                                    }
                                    tokenString = null;
                                  .)
   SYNC
-  ( '=' TokenExpr<out g> '.'    (. if (s.kind == str) SemErr("a literal must not be declared with a structure");
-                                   tab.Finish(g);
+  ( '=' TokenExpr<out g> '.'    (. if (s.kind == str) semErr("a literal must not be declared with a structure");
+                                   tab.finish(g);
                                    if (tokenString == null || tokenString.equals(noString))
-                                     dfa.ConvertToStates(g.l, sym);
+                                     dfa.convertToStates(g.l, sym);
                                    else { // TokenExpr is a single string
                                      if (tab.literals.get(tokenString) != null)
-                                       SemErr("token string declared twice");
+                                       semErr("token string declared twice");
                                      tab.literals.put(tokenString, sym);
-                                     dfa.MatchLiteral(tokenString, sym);
+                                     dfa.matchLiteral(tokenString, sym);
                                    }
                                  .)
   |                             (. if (s.kind == id) genScanner = false;
-                                   else dfa.MatchLiteral(sym.name, sym);
+                                   else dfa.matchLiteral(sym.name, sym);
                                  .)
   )
-  [ SemText<out sym.semPos>     (. if (typ != Node.pr) SemErr("semantic action not allowed here"); .)
+  [ SemText<out sym.semPos>     (. if (typ != Node.pr) semErr("semantic action not allowed here"); .)
   ]
 .
 
@@ -267,7 +267,7 @@ AttrDecl<Symbol sym>            (. int beg, col; .)
 = 
   '<'                           // attributes denoted by < ... >
   ( ('^' | "out")               (. beg = la.pos; .)
-    TypeName                    (. sym.retType = scanner.buffer.GetString(beg, la.pos); .)
+    TypeName                    (. sym.retType = scanner.buffer.getString(beg, la.pos); .)
     ident                       (. sym.retVar = t.val; .)
     ( '>'
     | ','                       (. beg = la.pos; col = la.col; .)
@@ -281,7 +281,7 @@ AttrDecl<Symbol sym>            (. int beg, col; .)
 |
   "<."                          // attributes denoted by <. ... .>
   ( ('^' | "out")               (. beg = la.pos; .)
-    TypeName                    (. sym.retType = scanner.buffer.GetString(beg, la.pos); .)
+    TypeName                    (. sym.retType = scanner.buffer.getString(beg, la.pos); .)
     ident                       (. sym.retVar = t.val; .)
     ( ".>"
     | ','                       (. beg = la.pos; col = la.col; .)
@@ -304,8 +304,8 @@ Expression<out Graph g>         (. Graph g2; .)
 =
   Term<out g>                   (. boolean first = true; .)
   { WEAK '|'
-    Term<out g2>                (. if (first) { tab.MakeFirstAlt(g); first = false; }
-                                   tab.MakeAlternative(g, g2);
+    Term<out g2>                (. if (first) { tab.makeFirstAlt(g); first = false; }
+                                   tab.makeAlternative(g, g2);
                                  .)
   }
 .
@@ -314,17 +314,17 @@ Expression<out Graph g>         (. Graph g2; .)
 
 Term<out Graph g>               (. Graph g2; Node rslv = null; g = null; .)
 =
-( [                             (. rslv = tab.NewNode(Node.rslv, null, la.line); .)
+( [                             (. rslv = tab.newNode(Node.rslv, null, la.line); .)
     Resolver<out rslv.pos>      (. g = new Graph(rslv);                       .)
   ]
-  Factor<out g2>                (. if (rslv != null) tab.MakeSequence(g, g2);
+  Factor<out g2>                (. if (rslv != null) tab.makeSequence(g, g2);
                                    else g = g2;
                                  .)
-  { Factor<out g2>              (. tab.MakeSequence(g, g2); .)
+  { Factor<out g2>              (. tab.makeSequence(g, g2); .)
   }
-|                               (. g = new Graph(tab.NewNode(Node.eps, null, 0)); .)
+|                               (. g = new Graph(tab.newNode(Node.eps, null, 0)); .)
 )                               (. if (g == null) // invalid start of Term
-                                     g = new Graph(tab.NewNode(Node.eps, null, 0));
+                                     g = new Graph(tab.newNode(Node.eps, null, 0));
                                  .)
 .
 
@@ -335,53 +335,53 @@ Factor<out Graph g>             (. SymInfo s; Position pos; boolean weak = false
 =
 ( [ "WEAK"                      (. weak = true; .)
   ]
-  Sym<out s>                    (. Symbol sym = tab.FindSym(s.name);
+  Sym<out s>                    (. Symbol sym = tab.findSym(s.name);
                                    if (sym == null && s.kind == str)
                                      sym = (Symbol)tab.literals.get(s.name);
                                    boolean undef = sym == null;
                                    if (undef) {
                                      if (s.kind == id)
-                                       sym = tab.NewSym(Node.nt, s.name, 0);  // forward nt
+                                       sym = tab.newSym(Node.nt, s.name, 0);  // forward nt
                                      else if (genScanner) {
-                                       sym = tab.NewSym(Node.t, s.name, t.line);
-                                       dfa.MatchLiteral(sym.name, sym);
+                                       sym = tab.newSym(Node.t, s.name, t.line);
+                                       dfa.matchLiteral(sym.name, sym);
                                      } else {  // undefined string in production
-                                       SemErr("undefined string in production");
+                                       semErr("undefined string in production");
                                        sym = tab.eofSy;  // dummy
                                      }
                                    }
                                    int typ = sym.typ;
                                    if (typ != Node.t && typ != Node.nt)
-                                     SemErr("this symbol kind is not allowed in a production");
+                                     semErr("this symbol kind is not allowed in a production");
                                    if (weak)
                                      if (typ == Node.t) typ = Node.wt;
-                                     else SemErr("only terminals may be weak");
-                                   Node p = tab.NewNode(typ, sym, t.line);
+                                     else semErr("only terminals may be weak");
+                                   Node p = tab.newNode(typ, sym, t.line);
                                    g = new Graph(p);
                                  .)
-  [ Attribs<p>                  (. if (s.kind != id) SemErr("a literal must not have attributes"); .)
+  [ Attribs<p>                  (. if (s.kind != id) semErr("a literal must not have attributes"); .)
   ]                             (. if (undef) {
                                      sym.attrPos = p.pos;  // dummy
                                      sym.retVar = p.retVar;  // AH - dummy
                                    } else if ((p.pos == null) != (sym.attrPos == null)
                                           || (p.retVar == null) != (sym.retVar == null))
-                                     SemErr("attribute mismatch between declaration and use of this symbol");
+                                     semErr("attribute mismatch between declaration and use of this symbol");
                                  .)
 | '(' Expression<out g> ')'
-| '[' Expression<out g> ']'     (. tab.MakeOption(g); .)
-| '{' Expression<out g> '}'     (. tab.MakeIteration(g); .)
-| SemText<out pos>              (. Node p = tab.NewNode(Node.sem, null, 0);
+| '[' Expression<out g> ']'     (. tab.makeOption(g); .)
+| '{' Expression<out g> '}'     (. tab.makeIteration(g); .)
+| SemText<out pos>              (. Node p = tab.newNode(Node.sem, null, 0);
                                    p.pos = pos;
                                    g = new Graph(p);
                                  .)
-| "ANY"                         (. Node p = tab.NewNode(Node.any, null, t.line);  // p.set is set in tab.SetupAnys
+| "ANY"                         (. Node p = tab.newNode(Node.any, null, t.line);  // p.set is set in tab.setupAnys
                                    g = new Graph(p);
                                  .)
-| "SYNC"                        (. Node p = tab.NewNode(Node.sync, null, 0);
+| "SYNC"                        (. Node p = tab.newNode(Node.sync, null, 0);
                                    g = new Graph(p);
                                  .)
 )                               (. if (g == null) // invalid start of Factor
-                                     g = new Graph(tab.NewNode(Node.eps, null, 0));
+                                     g = new Graph(tab.newNode(Node.eps, null, 0));
                                  .)
 .
 
@@ -403,8 +403,8 @@ TokenExpr<out Graph g>          (. Graph g2; .)
 =
   TokenTerm<out g>              (. boolean first = true; .)
   { WEAK '|'
-    TokenTerm<out g2>           (. if (first) { tab.MakeFirstAlt(g); first = false; }
-                                   tab.MakeAlternative(g, g2);
+    TokenTerm<out g2>           (. if (first) { tab.makeFirstAlt(g); first = false; }
+                                   tab.makeAlternative(g, g2);
                                 .)
   }
 .
@@ -414,11 +414,11 @@ TokenExpr<out Graph g>          (. Graph g2; .)
 TokenTerm<out Graph g>          (. Graph g2; .)
 =
   TokenFactor<out g>
-  { TokenFactor<out g2>         (. tab.MakeSequence(g, g2); .)
+  { TokenFactor<out g2>         (. tab.makeSequence(g, g2); .)
   }
   [ "CONTEXT"
-    '(' TokenExpr<out g2>       (. tab.SetContextTrans(g2.l); dfa.hasCtxMoves = true;
-                                   tab.MakeSequence(g, g2); .)
+    '(' TokenExpr<out g2>       (. tab.setContextTrans(g2.l); dfa.hasCtxMoves = true;
+                                   tab.makeSequence(g, g2); .)
     ')'
   ]
 .
@@ -429,25 +429,25 @@ TokenFactor<out Graph g>        (. SymInfo s; .)
 =
                                 (. g = null; .)
 ( Sym<out s>                    (. if (s.kind == id) {
-                                     CharClass c = tab.FindCharClass(s.name);
+                                     CharClass c = tab.findCharClass(s.name);
                                      if (c == null) {
-                                       SemErr("undefined name");
-                                       c = tab.NewCharClass(s.name, new CharSet());
+                                       semErr("undefined name");
+                                       c = tab.newCharClass(s.name, new CharSet());
                                      }
-                                     Node p = tab.NewNode(Node.clas, null, 0); p.val = c.n;
+                                     Node p = tab.newNode(Node.clas, null, 0); p.val = c.n;
                                      g = new Graph(p);
                                      tokenString = noString;
                                    } else { // str
-                                     g = tab.StrToGraph(s.name);
+                                     g = tab.strToGraph(s.name);
                                      if (tokenString == null) tokenString = s.name;
                                      else tokenString = noString;
                                    }
                                  .)
 | '(' TokenExpr<out g> ')'
-| '[' TokenExpr<out g> ']'      (. tab.MakeOption(g); tokenString = noString; .)
-| '{' TokenExpr<out g> '}'      (. tab.MakeIteration(g); tokenString = noString; .)
+| '[' TokenExpr<out g> ']'      (. tab.makeOption(g); tokenString = noString; .)
+| '{' TokenExpr<out g> '}'      (. tab.makeIteration(g); tokenString = noString; .)
 )                               (. if (g == null) // invalid start of TokenFactor
-                                     g = new Graph(tab.NewNode(Node.eps, null, 0)); .)
+                                     g = new Graph(tab.newNode(Node.eps, null, 0)); .)
 .
 
 /*------------------------------------------------------------------------------------*/
@@ -460,7 +460,7 @@ Sym<out SymInfo s>
   )                             (. s.kind = str;
                                    if (dfa.ignoreCase) s.name = s.name.toLowerCase();
                                    if (s.name.indexOf(' ') >= 0)
-                                     SemErr("literal tokens must not contain blanks"); .)
+                                     semErr("literal tokens must not contain blanks"); .)
 )
 .
 
@@ -472,20 +472,20 @@ Attribs<Node n>                 (. int beg, col; .)
   ( ('^' | "out")               (. beg = la.pos; .)
     { ANY
     | Bracketed
-    | badString                 (. SemErr("bad string in attributes"); .)
-    }                           (. n.retVar = scanner.buffer.GetString(beg, la.pos); .)
+    | badString                 (. semErr("bad string in attributes"); .)
+    }                           (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
     ( '>'
     | ','                       (. beg = la.pos; col = la.col; .)
       {  ANY
-       | badString              (. SemErr("bad string in attributes"); .)
+       | badString              (. semErr("bad string in attributes"); .)
       } '>'                     (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
     )
   |                             (. beg = la.pos; col = la.col; .)
     [ ( ANY
-	  | badString               (. SemErr("bad string in attributes"); .)
+	  | badString               (. semErr("bad string in attributes"); .)
 	  )
       {  ANY
-      | badString               (. SemErr("bad string in attributes"); .)
+      | badString               (. semErr("bad string in attributes"); .)
       }
     ] '>'                       (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
   )
@@ -494,20 +494,20 @@ Attribs<Node n>                 (. int beg, col; .)
   ( ('^' | "out")               (. beg = la.pos; .)
     { ANY
     | Bracketed
-    | badString                 (. SemErr("bad string in attributes"); .)
-    }                           (. n.retVar = scanner.buffer.GetString(beg, la.pos); .)
+    | badString                 (. semErr("bad string in attributes"); .)
+    }                           (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
     ( ".>"
     | ','                       (. beg = la.pos; col = la.col; .)
       {  ANY
-       | badString              (. SemErr("bad string in attributes"); .)
+       | badString              (. semErr("bad string in attributes"); .)
       } ".>"                    (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
     )
   |                             (. beg = la.pos; col = la.col; .)
     [ ( ANY
-	  | badString               (. SemErr("bad string in attributes"); .)
+	  | badString               (. semErr("bad string in attributes"); .)
 	  )
       {  ANY
-      | badString               (. SemErr("bad string in attributes"); .)
+      | badString               (. semErr("bad string in attributes"); .)
       }
     ] ".>"                      (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
   )
@@ -524,8 +524,8 @@ SemText<out Position pos>
 =
   "(."                          (. int beg = la.pos; int col = la.col; .)
   { ANY
-  | badString                   (. SemErr("bad string in semantic action"); .)
-  | "(."                        (. SemErr("missing end of previous semantic action"); .)
+  | badString                   (. semErr("bad string in semantic action"); .)
+  | "(."                        (. semErr("missing end of previous semantic action"); .)
   }
   ".)"                          (. pos = new Position(beg, t.pos, col); .)
 .

@@ -44,25 +44,25 @@ class TraceTest {
   @Test
   void writesToTraceFile() throws IOException {
     Trace trace = new Trace(dir.toString());
-    trace.Write("a");
-    trace.Write("b", 3);
-    trace.WriteLine();
-    trace.WriteLine("c");
-    trace.WriteLine("d", -3);
-    trace.Close();
+    trace.write("a");
+    trace.write("b", 3);
+    trace.writeLine();
+    trace.writeLine("c");
+    trace.writeLine("d", -3);
+    trace.close();
     assertEquals(List.of("a  b", "c", "d  "), Files.readAllLines(dir.resolve("trace.txt")));
   }
 
   @Test
   void createsNoFileWithoutOutput() {
-    new Trace(dir.toString()).Close();
+    new Trace(dir.toString()).close();
     assertFalse(Files.exists(dir.resolve("trace.txt")));
   }
 
   @Test
   void reportsUnwritableFile() {
     Trace trace = new Trace(dir.resolve("missing").toString());
-    assertThrows(FatalError.class, () -> trace.Write("a"));
+    assertThrows(FatalError.class, () -> trace.write("a"));
   }
 
   @ParameterizedTest

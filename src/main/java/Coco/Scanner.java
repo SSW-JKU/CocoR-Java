@@ -79,7 +79,7 @@ class Buffer {
 			bufStart = Integer.MAX_VALUE; // nothing in buffer so far
 			if (fileLen > 0) setPos(0); // setup buffer to position 0 (start)
 			else bufPos = 0; // index 0 is already after the file, thus setPos(0) is invalid
-			if (bufLen == fileLen) Close();
+			if (bufLen == fileLen) close();
 		} catch (IOException e) {
 			throw new FatalError("Could not open file " + fileName);
 		}
@@ -99,7 +99,7 @@ class Buffer {
 		b.file = null;
 	}
 
-	protected void Close() {
+	protected void close() {
 		if (file != null) {
 			try {
 				file.close();
@@ -110,34 +110,34 @@ class Buffer {
 		}
 	}
 
-	public int Read() {
+	public int read() {
 		if (bufPos < bufLen) {
 			return buf[bufPos++] & 0xff;  // mask out sign bits
 		} else if (getPos() < fileLen) {
 			setPos(getPos());         // shift buffer start to pos
 			return buf[bufPos++] & 0xff; // mask out sign bits
-		} else if (stream != null && ReadNextStreamChunk() > 0) {
+		} else if (stream != null && readNextStreamChunk() > 0) {
 			return buf[bufPos++] & 0xff;  // mask out sign bits
 		} else {
 			return EOF;
 		}
 	}
 
-	public int Peek() {
+	public int peek() {
 		int curPos = getPos();
-		int ch = Read();
+		int ch = read();
 		setPos(curPos);
 		return ch;
 	}
 
 	// beg .. begin, zero-based, inclusive, in byte
 	// end .. end, zero-based, exclusive, in byte
-	public String GetString(int beg, int end) {
+	public String getString(int beg, int end) {
 		int len = 0;
 		char[] buf = new char[end - beg];
 		int oldPos = getPos();
 		setPos(beg);
-		while (getPos() < end) buf[len++] = (char) Read();
+		while (getPos() < end) buf[len++] = (char) read();
 		setPos(oldPos);
 		return new String(buf, 0, len);
 	}
@@ -152,7 +152,7 @@ class Buffer {
 			// is not seek-able e.g. network or console,
 			// thus we have to read the stream manually till
 			// the wanted position is in sight.
-			while (value >= fileLen && ReadNextStreamChunk() > 0);
+			while (value >= fileLen && readNextStreamChunk() > 0);
 		}
 
 		if (value < 0 || value > fileLen) {
@@ -178,7 +178,7 @@ class Buffer {
 	// Read the next chunk of bytes from the stream, increases the buffer
 	// if needed and updates the fields fileLen and bufLen.
 	// Returns the number of bytes read.
-	private int ReadNextStreamChunk() {
+	private int readNextStreamChunk() {
 		int free = buf.length - bufLen;
 		if (free == 0) {
 			// in the case of a growing input stream
@@ -210,10 +210,10 @@ class Buffer {
 class UTF8Buffer extends Buffer {
 	UTF8Buffer(Buffer b) { super(b); }
 
-	public int Read() {
+	public int read() {
 		int ch;
 		do {
-			ch = super.Read();
+			ch = super.read();
 			// until we find a utf8 start (0xxxxxxx or 11xxxxxx)
 		} while ((ch >= 128) && ((ch & 0xC0) != 0xC0) && (ch != EOF));
 		if (ch < 128 || ch == EOF) {
@@ -221,20 +221,20 @@ class UTF8Buffer extends Buffer {
 			// 0xxxxxxx or end of file character
 		} else if ((ch & 0xF0) == 0xF0) {
 			// 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
-			int c1 = ch & 0x07; ch = super.Read();
-			int c2 = ch & 0x3F; ch = super.Read();
-			int c3 = ch & 0x3F; ch = super.Read();
+			int c1 = ch & 0x07; ch = super.read();
+			int c2 = ch & 0x3F; ch = super.read();
+			int c3 = ch & 0x3F; ch = super.read();
 			int c4 = ch & 0x3F;
 			ch = (((((c1 << 6) | c2) << 6) | c3) << 6) | c4;
 		} else if ((ch & 0xE0) == 0xE0) {
 			// 1110xxxx 10xxxxxx 10xxxxxx
-			int c1 = ch & 0x0F; ch = super.Read();
-			int c2 = ch & 0x3F; ch = super.Read();
+			int c1 = ch & 0x0F; ch = super.read();
+			int c2 = ch & 0x3F; ch = super.read();
 			int c3 = ch & 0x3F;
 			ch = (((c1 << 6) | c2) << 6) | c3;
 		} else if ((ch & 0xC0) == 0xC0) {
 			// 110xxxxx 10xxxxxx
-			int c1 = ch & 0x1F; ch = super.Read();
+			int c1 = ch & 0x1F; ch = super.read();
 			int c2 = ch & 0x3F;
 			ch = (c1 << 6) | c2;
 		}
@@ -292,7 +292,7 @@ public class Scanner {
 	Token tokens;      // list of tokens already peeked (first token is a dummy)
 	Token pt;          // current peek token
 	
-	char[] tval = new char[16]; // token text used in NextToken(), dynamically enlarged
+	char[] tval = new char[16]; // token text used in nextToken(), dynamically enlarged
 	int tlen;          // length of current token
 
 
@@ -345,45 +345,45 @@ public class Scanner {
 	
 	public Scanner (String fileName) {
 		buffer = new Buffer(fileName);
-		Init();
+		init();
 	}
 	
 	public Scanner(InputStream s) {
 		buffer = new Buffer(s);
-		Init();
+		init();
 	}
 	
-	void Init () {
+	void init () {
 		pos = -1; line = 1; col = 0; charPos = -1;
 		oldEols = 0;
-		NextCh();
+		nextCh();
 		if (ch == 0xEF) { // check optional byte order mark for UTF-8
-			NextCh(); int ch1 = ch;
-			NextCh(); int ch2 = ch;
+			nextCh(); int ch1 = ch;
+			nextCh(); int ch2 = ch;
 			if (ch1 != 0xBB || ch2 != 0xBF) {
 				throw new FatalError("Illegal byte order mark at start of file");
 			}
 			buffer = new UTF8Buffer(buffer); col = 0; charPos = -1;
-			NextCh();
+			nextCh();
 		}
 		pt = tokens = new Token();  // first token is a dummy
 	}
 	
-	void NextCh() {
+	void nextCh() {
 		if (oldEols > 0) { ch = EOL; oldEols--; }
 		else {
 			pos = buffer.getPos();
 			// buffer reads unicode chars, if UTF8 has been detected
-			ch = buffer.Read(); col++; charPos++;
+			ch = buffer.read(); col++; charPos++;
 			// replace isolated '\r' by '\n' in order to make
 			// eol handling uniform across Windows, Unix and Mac
-			if (ch == '\r' && buffer.Peek() != '\n') ch = EOL;
+			if (ch == '\r' && buffer.peek() != '\n') ch = EOL;
 			if (ch == EOL) { line++; col = 0; }
 		}
 
 	}
 	
-	void AddCh() {
+	void addCh() {
 		if (tlen >= tval.length) {
 			char[] newBuf = new char[2 * tval.length];
 			System.arraycopy(tval, 0, newBuf, 0, tval.length);
@@ -392,60 +392,60 @@ public class Scanner {
 		if (ch != Buffer.EOF) {
 			tval[tlen++] = (char)ch; 
 
-			NextCh();
+			nextCh();
 		}
 
 	}
 	
 
-	boolean Comment0() {
+	boolean comment0() {
 		int level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;
-		NextCh();
+		nextCh();
 		if (ch == '/') {
-			NextCh();
+			nextCh();
 			for(;;) {
 				if (ch == 10) {
 					level--;
-					if (level == 0) { oldEols = line - line0; NextCh(); return true; }
-					NextCh();
+					if (level == 0) { oldEols = line - line0; nextCh(); return true; }
+					nextCh();
 				} else if (ch == Buffer.EOF) return false;
-				else NextCh();
+				else nextCh();
 			}
 		} else {
-			buffer.setPos(pos0); NextCh(); line = line0; col = col0; charPos = charPos0;
+			buffer.setPos(pos0); nextCh(); line = line0; col = col0; charPos = charPos0;
 		}
 		return false;
 	}
 
-	boolean Comment1() {
+	boolean comment1() {
 		int level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;
-		NextCh();
+		nextCh();
 		if (ch == '*') {
-			NextCh();
+			nextCh();
 			for(;;) {
 				if (ch == '*') {
-					NextCh();
+					nextCh();
 					if (ch == '/') {
 						level--;
-						if (level == 0) { oldEols = line - line0; NextCh(); return true; }
-						NextCh();
+						if (level == 0) { oldEols = line - line0; nextCh(); return true; }
+						nextCh();
 					}
 				} else if (ch == '/') {
-					NextCh();
+					nextCh();
 					if (ch == '*') {
-						level++; NextCh();
+						level++; nextCh();
 					}
 				} else if (ch == Buffer.EOF) return false;
-				else NextCh();
+				else nextCh();
 			}
 		} else {
-			buffer.setPos(pos0); NextCh(); line = line0; col = col0; charPos = charPos0;
+			buffer.setPos(pos0); nextCh(); line = line0; col = col0; charPos = charPos0;
 		}
 		return false;
 	}
 
 
-	void CheckLiteral() {
+	void checkLiteral() {
 		String val = t.val;
 
 		Object kind = literals.get(val);
@@ -454,17 +454,17 @@ public class Scanner {
 		}
 	}
 
-	Token NextToken() {
+	Token nextToken() {
 		while (ch == ' ' ||
 			ch >= 9 && ch <= 10 || ch == 13
-		) NextCh();
-		if (ch == '/' && Comment0() ||ch == '/' && Comment1()) return NextToken();
+		) nextCh();
+		if (ch == '/' && comment0() ||ch == '/' && comment1()) return nextToken();
 		int recKind = noSym;
 		int recEnd = pos;
 		t = new Token();
 		t.pos = pos; t.col = col; t.line = line; t.charPos = charPos;
 		int state = start.state(ch);
-		tlen = 0; AddCh();
+		tlen = 0; addCh();
 
 		loop: for (;;) {
 			switch (state) {
@@ -472,65 +472,65 @@ public class Scanner {
 				case 0: {
 					if (recKind != noSym) {
 						tlen = recEnd - t.pos;
-						SetScannerBehindT();
+						setScannerBehindT();
 					}
 					t.kind = recKind; break loop;
 				} // NextCh already done
 				case 1:
 					recEnd = pos; recKind = 1;
-					if (ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {AddCh(); state = 1; break;}
-					else {t.kind = 1; t.val = new String(tval, 0, tlen); CheckLiteral(); return t;}
+					if (ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {addCh(); state = 1; break;}
+					else {t.kind = 1; t.val = new String(tval, 0, tlen); checkLiteral(); return t;}
 				case 2:
 					recEnd = pos; recKind = 2;
-					if (ch >= '0' && ch <= '9') {AddCh(); state = 2; break;}
+					if (ch >= '0' && ch <= '9') {addCh(); state = 2; break;}
 					else {t.kind = 2; break loop;}
 				case 3:
 					{t.kind = 3; break loop;}
 				case 4:
 					{t.kind = 4; break loop;}
 				case 5:
-					if (ch <= 9 || ch >= 11 && ch <= 12 || ch >= 14 && ch <= '&' || ch >= '(' && ch <= '[' || ch >= ']' && ch <= 65535) {AddCh(); state = 6; break;}
-					else if (ch == 92) {AddCh(); state = 7; break;}
+					if (ch <= 9 || ch >= 11 && ch <= 12 || ch >= 14 && ch <= '&' || ch >= '(' && ch <= '[' || ch >= ']' && ch <= 65535) {addCh(); state = 6; break;}
+					else if (ch == 92) {addCh(); state = 7; break;}
 					else {state = 0; break;}
 				case 6:
-					if (ch == 39) {AddCh(); state = 9; break;}
+					if (ch == 39) {addCh(); state = 9; break;}
 					else {state = 0; break;}
 				case 7:
-					if (ch >= ' ' && ch <= '~') {AddCh(); state = 8; break;}
+					if (ch >= ' ' && ch <= '~') {addCh(); state = 8; break;}
 					else {state = 0; break;}
 				case 8:
-					if (ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f') {AddCh(); state = 8; break;}
-					else if (ch == 39) {AddCh(); state = 9; break;}
+					if (ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f') {addCh(); state = 8; break;}
+					else if (ch == 39) {addCh(); state = 9; break;}
 					else {state = 0; break;}
 				case 9:
 					{t.kind = 5; break loop;}
 				case 10:
 					recEnd = pos; recKind = 45;
-					if (ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {AddCh(); state = 10; break;}
+					if (ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {addCh(); state = 10; break;}
 					else {t.kind = 45; break loop;}
 				case 11:
 					recEnd = pos; recKind = 46;
-					if (ch >= '-' && ch <= '.' || ch >= '0' && ch <= ':' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {AddCh(); state = 11; break;}
+					if (ch >= '-' && ch <= '.' || ch >= '0' && ch <= ':' || ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {addCh(); state = 11; break;}
 					else {t.kind = 46; break loop;}
 				case 12:
-					if (ch <= 9 || ch >= 11 && ch <= 12 || ch >= 14 && ch <= '!' || ch >= '#' && ch <= '[' || ch >= ']' && ch <= 65535) {AddCh(); state = 12; break;}
-					else if (ch == 10 || ch == 13) {AddCh(); state = 4; break;}
-					else if (ch == '"') {AddCh(); state = 3; break;}
-					else if (ch == 92) {AddCh(); state = 14; break;}
+					if (ch <= 9 || ch >= 11 && ch <= 12 || ch >= 14 && ch <= '!' || ch >= '#' && ch <= '[' || ch >= ']' && ch <= 65535) {addCh(); state = 12; break;}
+					else if (ch == 10 || ch == 13) {addCh(); state = 4; break;}
+					else if (ch == '"') {addCh(); state = 3; break;}
+					else if (ch == 92) {addCh(); state = 14; break;}
 					else {state = 0; break;}
 				case 13:
 					recEnd = pos; recKind = 45;
-					if (ch >= '0' && ch <= '9') {AddCh(); state = 10; break;}
-					else if (ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {AddCh(); state = 15; break;}
+					if (ch >= '0' && ch <= '9') {addCh(); state = 10; break;}
+					else if (ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {addCh(); state = 15; break;}
 					else {t.kind = 45; break loop;}
 				case 14:
-					if (ch >= ' ' && ch <= '~') {AddCh(); state = 12; break;}
+					if (ch >= ' ' && ch <= '~') {addCh(); state = 12; break;}
 					else {state = 0; break;}
 				case 15:
 					recEnd = pos; recKind = 45;
-					if (ch >= '0' && ch <= '9') {AddCh(); state = 10; break;}
-					else if (ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {AddCh(); state = 15; break;}
-					else if (ch == '=') {AddCh(); state = 11; break;}
+					if (ch >= '0' && ch <= '9') {addCh(); state = 10; break;}
+					else if (ch >= 'A' && ch <= 'Z' || ch == '_' || ch >= 'a' && ch <= 'z') {addCh(); state = 15; break;}
+					else if (ch == '=') {addCh(); state = 11; break;}
 					else {t.kind = 45; break loop;}
 				case 16:
 					{t.kind = 17; break loop;}
@@ -568,17 +568,17 @@ public class Scanner {
 					{t.kind = 43; break loop;}
 				case 33:
 					recEnd = pos; recKind = 18;
-					if (ch == '.') {AddCh(); state = 19; break;}
-					else if (ch == '>') {AddCh(); state = 24; break;}
-					else if (ch == ')') {AddCh(); state = 32; break;}
+					if (ch == '.') {addCh(); state = 19; break;}
+					else if (ch == '>') {addCh(); state = 24; break;}
+					else if (ch == ')') {addCh(); state = 32; break;}
 					else {t.kind = 18; break loop;}
 				case 34:
 					recEnd = pos; recKind = 24;
-					if (ch == '.') {AddCh(); state = 23; break;}
+					if (ch == '.') {addCh(); state = 23; break;}
 					else {t.kind = 24; break loop;}
 				case 35:
 					recEnd = pos; recKind = 35;
-					if (ch == '.') {AddCh(); state = 31; break;}
+					if (ch == '.') {addCh(); state = 31; break;}
 					else {t.kind = 35; break loop;}
 
 			}
@@ -587,17 +587,17 @@ public class Scanner {
 		return t;
 	}
 	
-	private void SetScannerBehindT() {
+	private void setScannerBehindT() {
 		buffer.setPos(t.pos);
-		NextCh();
+		nextCh();
 		line = t.line; col = t.col; charPos = t.charPos;
-		for (int i = 0; i < tlen; i++) NextCh();
+		for (int i = 0; i < tlen; i++) nextCh();
 	}
 	
 	// get the next token (possibly a token already seen during peeking)
-	public Token Scan () {
+	public Token scan () {
 		if (tokens.next == null) {
-			return NextToken();
+			return nextToken();
 		} else {
 			pt = tokens = tokens.next;
 			return tokens;
@@ -605,10 +605,10 @@ public class Scanner {
 	}
 
 	// get the next token, ignore pragmas
-	public Token Peek () {
+	public Token peek () {
 		do {
 			if (pt.next == null) {
-				pt.next = NextToken();
+				pt.next = nextToken();
 			}
 			pt = pt.next;
 		} while (pt.kind > maxT); // skip pragmas
@@ -617,6 +617,6 @@ public class Scanner {
 	}
 
 	// make sure that peeking starts at current scan position
-	public void ResetPeek () { pt = tokens; }
+	public void resetPeek () { pt = tokens; }
 
 } // end Scanner

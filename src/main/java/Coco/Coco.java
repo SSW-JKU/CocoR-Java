@@ -85,12 +85,12 @@ public class Coco {
         parser.tab.frameDir = frameDir;
         parser.tab.outDir = (outDir != null) ? outDir : srcDir;
         if (ddtString != null) {
-          parser.tab.SetDDT(ddtString);
+          parser.tab.setDDT(ddtString);
         }
 
-        parser.Parse();
+        parser.parse();
 
-        parser.trace.Close();
+        parser.trace.close();
         System.out.println(parser.errors.count + " errors detected");
         if (parser.errors.count == 0) {
           retVal = 0;

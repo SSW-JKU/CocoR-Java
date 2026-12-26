@@ -70,140 +70,140 @@ public class Parser {
 		errors = new Errors();
 	}
 
-	void SynErr (int n) {
-		if (errDist >= minErrDist) errors.SynErr(la.line, la.col, n);
+	void synErr (int n) {
+		if (errDist >= minErrDist) errors.synErr(la.line, la.col, n);
 		errDist = 0;
 	}
 
-	public void SemErr (String msg) {
-		if (errDist >= minErrDist) errors.SemErr(t.line, t.col, msg);
+	public void semErr (String msg) {
+		if (errDist >= minErrDist) errors.semErr(t.line, t.col, msg);
 		errDist = 0;
 	}
 	
-	void Get () {
+	void get () {
 		for (;;) {
 			t = la;
-			la = scanner.Scan();
+			la = scanner.scan();
 			if (la.kind <= maxT) {
 				++errDist;
 				break;
 			}
 
 			if (la.kind == 45) {
-				tab.SetDDT(la.val); 
+				tab.setDDT(la.val); 
 			}
 			if (la.kind == 46) {
-				tab.SetOption(la.val); 
+				tab.setOption(la.val); 
 			}
 			la = t;
 		}
 	}
 	
-	void Expect (int n) {
-		if (la.kind==n) Get(); else { SynErr(n); }
+	void expect (int n) {
+		if (la.kind==n) get(); else { synErr(n); }
 	}
 	
-	boolean StartOf (int s) {
+	boolean startOf (int s) {
 		return set[s][la.kind];
 	}
 	
-	void ExpectWeak (int n, int follow) {
-		if (la.kind == n) Get();
+	void expectWeak (int n, int follow) {
+		if (la.kind == n) get();
 		else {
-			SynErr(n);
-			while (!StartOf(follow)) Get();
+			synErr(n);
+			while (!startOf(follow)) get();
 		}
 	}
 	
-	boolean WeakSeparator (int n, int syFol, int repFol) {
+	boolean weakSeparator (int n, int syFol, int repFol) {
 		int kind = la.kind;
-		if (kind == n) { Get(); return true; }
-		else if (StartOf(repFol)) return false;
+		if (kind == n) { get(); return true; }
+		else if (startOf(repFol)) return false;
 		else {
-			SynErr(n);
+			synErr(n);
 			while (!(set[syFol][kind] || set[repFol][kind] || set[0][kind])) {
-				Get();
+				get();
 				kind = la.kind;
 			}
-			return StartOf(syFol);
+			return startOf(syFol);
 		}
 	}
 	
 	void Coco() {
 		Symbol sym; Graph g, g1, g2; String gramName; CharSet s; int beg; 
-		if (StartOf(1)) {
-			Get();
+		if (startOf(1)) {
+			get();
 			beg = t.pos; 
-			while (StartOf(1)) {
-				Get();
+			while (startOf(1)) {
+				get();
 			}
 			pgen.usingPos = new Position(beg, la.pos, 0); 
 		}
-		Expect(6);
+		expect(6);
 		genScanner = true; 
 		tab.ignored = new CharSet(); 
-		Expect(1);
+		expect(1);
 		gramName = t.val;
 		beg = la.pos;
 		
-		while (StartOf(2)) {
-			Get();
+		while (startOf(2)) {
+			get();
 		}
 		tab.semDeclPos = new Position(beg, la.pos, 0); 
 		if (la.kind == 7) {
-			Get();
+			get();
 			dfa.ignoreCase = true; 
 		}
 		if (la.kind == 8) {
-			Get();
+			get();
 			while (la.kind == 1) {
 				SetDecl();
 			}
 		}
 		if (la.kind == 9) {
-			Get();
+			get();
 			while (la.kind == 1 || la.kind == 3 || la.kind == 5) {
 				TokenDecl(Node.t);
 			}
 		}
 		if (la.kind == 10) {
-			Get();
+			get();
 			while (la.kind == 1 || la.kind == 3 || la.kind == 5) {
 				TokenDecl(Node.pr);
 			}
 		}
 		while (la.kind == 11) {
-			Get();
+			get();
 			boolean nested = false; 
-			Expect(12);
+			expect(12);
 			g1 = TokenExpr();
-			Expect(13);
+			expect(13);
 			g2 = TokenExpr();
 			if (la.kind == 14) {
-				Get();
+				get();
 				nested = true; 
 			}
-			dfa.NewComment(g1.l, g2.l, nested); 
+			dfa.newComment(g1.l, g2.l, nested); 
 		}
 		while (la.kind == 15) {
-			Get();
+			get();
 			s = Set();
-			tab.ignored.Or(s); 
+			tab.ignored.or(s); 
 		}
-		while (!(la.kind == 0 || la.kind == 16)) {SynErr(45); Get();}
-		Expect(16);
-		if (genScanner) dfa.MakeDeterministic();
-		tab.DeleteNodes();
+		while (!(la.kind == 0 || la.kind == 16)) {synErr(45); get();}
+		expect(16);
+		if (genScanner) dfa.makeDeterministic();
+		tab.deleteNodes();
 		
 		while (la.kind == 1) {
-			Get();
-			sym = tab.FindSym(t.val);
+			get();
+			sym = tab.findSym(t.val);
 			boolean undef = sym == null;
-			if (undef) sym = tab.NewSym(Node.nt, t.val, t.line);
+			if (undef) sym = tab.newSym(Node.nt, t.val, t.line);
 			else {
 			 if (sym.typ == Node.nt) {
-			   if (sym.graph != null) SemErr("name declared twice");
-			 } else SemErr("this symbol kind not allowed on left side of production");
+			   if (sym.graph != null) semErr("name declared twice");
+			 } else semErr("this symbol kind not allowed on left side of production");
 			 sym.line = t.line;
 			}
 			boolean noAttrs = sym.attrPos == null;
@@ -217,105 +217,105 @@ public class Parser {
 			if (!undef)
 			 if (noAttrs != (sym.attrPos == null)
 			   || noRet != (sym.retVar == null))
-			   SemErr("attribute mismatch between declaration and use of this symbol");
+			   semErr("attribute mismatch between declaration and use of this symbol");
 			
 			if (la.kind == 42) {
 				sym.semPos = SemText();
 			}
-			ExpectWeak(17, 3);
+			expectWeak(17, 3);
 			g = Expression();
 			sym.graph = g.l;
-			tab.Finish(g);
+			tab.finish(g);
 			
-			ExpectWeak(18, 4);
+			expectWeak(18, 4);
 		}
-		Expect(19);
-		Expect(1);
+		expect(19);
+		expect(1);
 		if (gramName.compareTo(t.val) != 0)
-		 SemErr("name does not match grammar name");
-		tab.gramSy = tab.FindSym(gramName);
+		 semErr("name does not match grammar name");
+		tab.gramSy = tab.findSym(gramName);
 		if (tab.gramSy == null)
-		 SemErr("missing production for grammar name");
+		 semErr("missing production for grammar name");
 		else {
 		 sym = tab.gramSy;
 		 if (sym.attrPos != null)
-		   SemErr("grammar symbol must not have attributes");
+		   semErr("grammar symbol must not have attributes");
 		}
-		tab.noSym = tab.NewSym(Node.t, "???", 0); // noSym gets highest number
-		tab.SetupAnys();
-		tab.RenumberPragmas();
-		if (tab.ddt[2]) tab.PrintNodes();
+		tab.noSym = tab.newSym(Node.t, "???", 0); // noSym gets highest number
+		tab.setupAnys();
+		tab.renumberPragmas();
+		if (tab.ddt[2]) tab.printNodes();
 		if (errors.count == 0) {
 		 System.out.println("checking");
-		 tab.CompSymbolSets();
-		 if (tab.ddt[7]) tab.XRef();
-		 if (tab.GrammarOk()) {
+		 tab.compSymbolSets();
+		 if (tab.ddt[7]) tab.xRef();
+		 if (tab.grammarOk()) {
 		   System.out.print("parser");
-		   pgen.WriteParser();
+		   pgen.writeParser();
 		   if (genScanner) {
 		     System.out.print(" + scanner");
-		     dfa.WriteScanner();
-		     if (tab.ddt[0]) dfa.PrintStates();
+		     dfa.writeScanner();
+		     if (tab.ddt[0]) dfa.printStates();
 		   }
 		   System.out.println(" generated");
-		   if (tab.ddt[8]) pgen.WriteStatistics();
+		   if (tab.ddt[8]) pgen.writeStatistics();
 		 }
 		}
-		if (tab.ddt[6]) tab.PrintSymbolTable();
+		if (tab.ddt[6]) tab.printSymbolTable();
 		
-		Expect(18);
+		expect(18);
 	}
 
 	void SetDecl() {
 		CharSet s; 
-		Expect(1);
+		expect(1);
 		String name = t.val;
-		CharClass c = tab.FindCharClass(name);
-		if (c != null) SemErr("name declared twice");
+		CharClass c = tab.findCharClass(name);
+		if (c != null) semErr("name declared twice");
 		
-		Expect(17);
+		expect(17);
 		s = Set();
-		if (s.Elements() == 0) SemErr("character set must not be empty");
-		c = tab.NewCharClass(name, s);
+		if (s.elements() == 0) semErr("character set must not be empty");
+		c = tab.newCharClass(name, s);
 		
-		Expect(18);
+		expect(18);
 	}
 
 	void TokenDecl(int typ) {
 		SymInfo s; Symbol sym; Graph g; 
 		s = Sym();
-		sym = tab.FindSym(s.name);
-		if (sym != null) SemErr("name declared twice");
+		sym = tab.findSym(s.name);
+		if (sym != null) semErr("name declared twice");
 		else {
-		 sym = tab.NewSym(typ, s.name, t.line);
+		 sym = tab.newSym(typ, s.name, t.line);
 		 sym.tokenKind = Symbol.fixedToken;
 		}
 		tokenString = null;
 		
-		while (!(StartOf(5))) {SynErr(46); Get();}
+		while (!(startOf(5))) {synErr(46); get();}
 		if (la.kind == 17) {
-			Get();
+			get();
 			g = TokenExpr();
-			Expect(18);
-			if (s.kind == str) SemErr("a literal must not be declared with a structure");
-			tab.Finish(g);
+			expect(18);
+			if (s.kind == str) semErr("a literal must not be declared with a structure");
+			tab.finish(g);
 			if (tokenString == null || tokenString.equals(noString))
-			 dfa.ConvertToStates(g.l, sym);
+			 dfa.convertToStates(g.l, sym);
 			else { // TokenExpr is a single string
 			 if (tab.literals.get(tokenString) != null)
-			   SemErr("token string declared twice");
+			   semErr("token string declared twice");
 			 tab.literals.put(tokenString, sym);
-			 dfa.MatchLiteral(tokenString, sym);
+			 dfa.matchLiteral(tokenString, sym);
 			}
 			
-		} else if (StartOf(6)) {
+		} else if (startOf(6)) {
 			if (s.kind == id) genScanner = false;
-			else dfa.MatchLiteral(sym.name, sym);
+			else dfa.matchLiteral(sym.name, sym);
 			
-		} else SynErr(47);
+		} else synErr(47);
 		if (la.kind == 42) {
 			sym.semPos = SemText();
-			if (typ != Node.pr) SemErr("semantic action not allowed here"); 
+			if (typ != Node.pr) semErr("semantic action not allowed here"); 
 		}
 	}
 
@@ -324,10 +324,10 @@ public class Parser {
 		Graph g2; 
 		g = TokenTerm();
 		boolean first = true; 
-		while (WeakSeparator(33,7,8) ) {
+		while (weakSeparator(33,7,8) ) {
 			g2 = TokenTerm();
-			if (first) { tab.MakeFirstAlt(g); first = false; }
-			tab.MakeAlternative(g, g2);
+			if (first) { tab.makeFirstAlt(g); first = false; }
+			tab.makeAlternative(g, g2);
 			
 		}
 		return g;
@@ -339,13 +339,13 @@ public class Parser {
 		s = SimSet();
 		while (la.kind == 20 || la.kind == 21) {
 			if (la.kind == 20) {
-				Get();
+				get();
 				s2 = SimSet();
-				s.Or(s2); 
+				s.or(s2); 
 			} else {
-				Get();
+				get();
 				s2 = SimSet();
-				s.Subtract(s2); 
+				s.subtract(s2); 
 			}
 		}
 		return s;
@@ -354,98 +354,98 @@ public class Parser {
 	void AttrDecl(Symbol sym) {
 		int beg, col; 
 		if (la.kind == 24) {
-			Get();
+			get();
 			if (la.kind == 25 || la.kind == 26) {
 				if (la.kind == 25) {
-					Get();
+					get();
 				} else {
-					Get();
+					get();
 				}
 				beg = la.pos; 
 				TypeName();
-				sym.retType = scanner.buffer.GetString(beg, la.pos); 
-				Expect(1);
+				sym.retType = scanner.buffer.getString(beg, la.pos); 
+				expect(1);
 				sym.retVar = t.val; 
 				if (la.kind == 27) {
-					Get();
+					get();
 				} else if (la.kind == 28) {
-					Get();
+					get();
 					beg = la.pos; col = la.col; 
-					while (StartOf(9)) {
-						Get();
+					while (startOf(9)) {
+						get();
 					}
-					Expect(27);
+					expect(27);
 					if (t.pos > beg)
 					 sym.attrPos = new Position(beg, t.pos, col); 
-				} else SynErr(48);
-			} else if (StartOf(10)) {
+				} else synErr(48);
+			} else if (startOf(10)) {
 				beg = la.pos; col = la.col; 
-				if (StartOf(11)) {
-					Get();
-					while (StartOf(9)) {
-						Get();
+				if (startOf(11)) {
+					get();
+					while (startOf(9)) {
+						get();
 					}
 				}
-				Expect(27);
+				expect(27);
 				if (t.pos > beg)
 				 sym.attrPos = new Position(beg, t.pos, col); 
-			} else SynErr(49);
+			} else synErr(49);
 		} else if (la.kind == 29) {
-			Get();
+			get();
 			if (la.kind == 25 || la.kind == 26) {
 				if (la.kind == 25) {
-					Get();
+					get();
 				} else {
-					Get();
+					get();
 				}
 				beg = la.pos; 
 				TypeName();
-				sym.retType = scanner.buffer.GetString(beg, la.pos); 
-				Expect(1);
+				sym.retType = scanner.buffer.getString(beg, la.pos); 
+				expect(1);
 				sym.retVar = t.val; 
 				if (la.kind == 30) {
-					Get();
+					get();
 				} else if (la.kind == 28) {
-					Get();
+					get();
 					beg = la.pos; col = la.col; 
-					while (StartOf(12)) {
-						Get();
+					while (startOf(12)) {
+						get();
 					}
-					Expect(30);
+					expect(30);
 					if (t.pos > beg)
 					 sym.attrPos = new Position(beg, t.pos, col); 
-				} else SynErr(50);
-			} else if (StartOf(10)) {
+				} else synErr(50);
+			} else if (startOf(10)) {
 				beg = la.pos; col = la.col; 
-				if (StartOf(13)) {
-					Get();
-					while (StartOf(12)) {
-						Get();
+				if (startOf(13)) {
+					get();
+					while (startOf(12)) {
+						get();
 					}
 				}
-				Expect(30);
+				expect(30);
 				if (t.pos > beg)
 				 sym.attrPos = new Position(beg, t.pos, col); 
-			} else SynErr(51);
-		} else SynErr(52);
+			} else synErr(51);
+		} else synErr(52);
 	}
 
 	Position  SemText() {
 		Position  pos;
-		Expect(42);
+		expect(42);
 		int beg = la.pos; int col = la.col; 
-		while (StartOf(14)) {
-			if (StartOf(15)) {
-				Get();
+		while (startOf(14)) {
+			if (startOf(15)) {
+				get();
 			} else if (la.kind == 4) {
-				Get();
-				SemErr("bad string in semantic action"); 
+				get();
+				semErr("bad string in semantic action"); 
 			} else {
-				Get();
-				SemErr("missing end of previous semantic action"); 
+				get();
+				semErr("missing end of previous semantic action"); 
 			}
 		}
-		Expect(43);
+		expect(43);
 		pos = new Position(beg, t.pos, col); 
 		return pos;
 	}
@@ -455,10 +455,10 @@ public class Parser {
 		Graph g2; 
 		g = Term();
 		boolean first = true; 
-		while (WeakSeparator(33,16,17) ) {
+		while (weakSeparator(33,16,17) ) {
 			g2 = Term();
-			if (first) { tab.MakeFirstAlt(g); first = false; }
-			tab.MakeAlternative(g, g2);
+			if (first) { tab.makeFirstAlt(g); first = false; }
+			tab.makeAlternative(g, g2);
 			
 		}
 		return g;
@@ -469,39 +469,39 @@ public class Parser {
 		int n1, n2; 
 		s = new CharSet(); 
 		if (la.kind == 1) {
-			Get();
-			CharClass c = tab.FindCharClass(t.val);
-			if (c == null) SemErr("undefined name"); else s.Or(c.set);
+			get();
+			CharClass c = tab.findCharClass(t.val);
+			if (c == null) semErr("undefined name"); else s.or(c.set);
 			
 		} else if (la.kind == 3) {
-			Get();
+			get();
 			String name = t.val;
-			name = tab.Unescape(name.substring(1, name.length()-1));
+			name = tab.unescape(name.substring(1, name.length()-1));
 			for (int i = 0; i < name.length(); i++)
-			 if (dfa.ignoreCase) s.Set(Character.toLowerCase(name.charAt(i)));
-			 else s.Set(name.charAt(i)); 
+			 if (dfa.ignoreCase) s.set(Character.toLowerCase(name.charAt(i)));
+			 else s.set(name.charAt(i)); 
 		} else if (la.kind == 5) {
 			n1 = Char();
-			s.Set(n1); 
+			s.set(n1); 
 			if (la.kind == 22) {
-				Get();
+				get();
 				n2 = Char();
-				for (int i = n1; i <= n2; i++) s.Set(i); 
+				for (int i = n1; i <= n2; i++) s.set(i); 
 			}
 		} else if (la.kind == 23) {
-			Get();
-			s = new CharSet(); s.Fill(); 
-		} else SynErr(53);
+			get();
+			s = new CharSet(); s.fill(); 
+		} else synErr(53);
 		return s;
 	}
 
 	int  Char() {
 		int  n;
-		Expect(5);
+		expect(5);
 		String name = t.val; n = 0;
-		name = tab.Unescape(name.substring(1, name.length()-1));
+		name = tab.unescape(name.substring(1, name.length()-1));
 		if (name.length() == 1) n = name.charAt(0);
-		else SemErr("unacceptable character value");
+		else semErr("unacceptable character value");
 		if (dfa.ignoreCase && (char)n >= 'A' && (char)n <= 'Z') n += 32;
 		
 		return n;
@@ -511,41 +511,41 @@ public class Parser {
 		SymInfo  s;
 		s = new SymInfo(); s.name = "???"; s.kind = id; 
 		if (la.kind == 1) {
-			Get();
+			get();
 			s.kind = id; s.name = t.val; 
 		} else if (la.kind == 3 || la.kind == 5) {
 			if (la.kind == 3) {
-				Get();
+				get();
 				s.name = t.val; 
 			} else {
-				Get();
+				get();
 				s.name = "\"" + t.val.substring(1, t.val.length()-1) + "\""; 
 			}
 			s.kind = str;
 			if (dfa.ignoreCase) s.name = s.name.toLowerCase();
 			if (s.name.indexOf(' ') >= 0)
-			 SemErr("literal tokens must not contain blanks"); 
-		} else SynErr(54);
+			 semErr("literal tokens must not contain blanks"); 
+		} else synErr(54);
 		return s;
 	}
 
 	void TypeName() {
-		Expect(1);
+		expect(1);
 		while (la.kind == 18 || la.kind == 24 || la.kind == 31) {
 			if (la.kind == 18) {
-				Get();
-				Expect(1);
+				get();
+				expect(1);
 			} else if (la.kind == 31) {
-				Get();
-				Expect(32);
+				get();
+				expect(32);
 			} else {
-				Get();
+				get();
 				TypeName();
 				while (la.kind == 28) {
-					Get();
+					get();
 					TypeName();
 				}
-				Expect(27);
+				expect(27);
 			}
 		}
 	}
@@ -553,33 +553,33 @@ public class Parser {
 	Graph  Term() {
 		Graph  g;
 		Graph g2; Node rslv = null; g = null; 
-		if (StartOf(18)) {
+		if (startOf(18)) {
 			if (la.kind == 40) {
-				rslv = tab.NewNode(Node.rslv, null, la.line); 
+				rslv = tab.newNode(Node.rslv, null, la.line); 
 				rslv.pos = Resolver();
 				g = new Graph(rslv);                       
 			}
 			g2 = Factor();
-			if (rslv != null) tab.MakeSequence(g, g2);
+			if (rslv != null) tab.makeSequence(g, g2);
 			else g = g2;
 			
-			while (StartOf(19)) {
+			while (startOf(19)) {
 				g2 = Factor();
-				tab.MakeSequence(g, g2); 
+				tab.makeSequence(g, g2); 
 			}
-		} else if (StartOf(20)) {
-			g = new Graph(tab.NewNode(Node.eps, null, 0)); 
-		} else SynErr(55);
+		} else if (startOf(20)) {
+			g = new Graph(tab.newNode(Node.eps, null, 0)); 
+		} else synErr(55);
 		if (g == null) // invalid start of Term
-		 g = new Graph(tab.NewNode(Node.eps, null, 0));
+		 g = new Graph(tab.newNode(Node.eps, null, 0));
 		
 		return g;
 	}
 
 	Position  Resolver() {
 		Position  pos;
-		Expect(40);
-		Expect(35);
+		expect(40);
+		expect(35);
 		int beg = la.pos; int col = la.col; 
 		Condition();
 		pos = new Position(beg, t.pos, col); 
@@ -593,93 +593,93 @@ public class Parser {
 		switch (la.kind) {
 		case 1: case 3: case 5: case 34: {
 			if (la.kind == 34) {
-				Get();
+				get();
 				weak = true; 
 			}
 			s = Sym();
-			Symbol sym = tab.FindSym(s.name);
+			Symbol sym = tab.findSym(s.name);
 			if (sym == null && s.kind == str)
 			 sym = (Symbol)tab.literals.get(s.name);
 			boolean undef = sym == null;
 			if (undef) {
 			 if (s.kind == id)
-			   sym = tab.NewSym(Node.nt, s.name, 0);  // forward nt
+			   sym = tab.newSym(Node.nt, s.name, 0);  // forward nt
 			 else if (genScanner) {
-			   sym = tab.NewSym(Node.t, s.name, t.line);
-			   dfa.MatchLiteral(sym.name, sym);
+			   sym = tab.newSym(Node.t, s.name, t.line);
+			   dfa.matchLiteral(sym.name, sym);
 			 } else {  // undefined string in production
-			   SemErr("undefined string in production");
+			   semErr("undefined string in production");
 			   sym = tab.eofSy;  // dummy
 			 }
 			}
 			int typ = sym.typ;
 			if (typ != Node.t && typ != Node.nt)
-			 SemErr("this symbol kind is not allowed in a production");
+			 semErr("this symbol kind is not allowed in a production");
 			if (weak)
 			 if (typ == Node.t) typ = Node.wt;
-			 else SemErr("only terminals may be weak");
-			Node p = tab.NewNode(typ, sym, t.line);
+			 else semErr("only terminals may be weak");
+			Node p = tab.newNode(typ, sym, t.line);
 			g = new Graph(p);
 			
 			if (la.kind == 24 || la.kind == 29) {
 				Attribs(p);
-				if (s.kind != id) SemErr("a literal must not have attributes"); 
+				if (s.kind != id) semErr("a literal must not have attributes"); 
 			}
 			if (undef) {
 			 sym.attrPos = p.pos;  // dummy
 			 sym.retVar = p.retVar;  // AH - dummy
 			} else if ((p.pos == null) != (sym.attrPos == null)
 			      || (p.retVar == null) != (sym.retVar == null))
-			 SemErr("attribute mismatch between declaration and use of this symbol");
+			 semErr("attribute mismatch between declaration and use of this symbol");
 			
 			break;
 		}
 		case 35: {
-			Get();
+			get();
 			g = Expression();
-			Expect(36);
+			expect(36);
 			break;
 		}
 		case 31: {
-			Get();
+			get();
 			g = Expression();
-			Expect(32);
-			tab.MakeOption(g); 
+			expect(32);
+			tab.makeOption(g); 
 			break;
 		}
 		case 37: {
-			Get();
+			get();
 			g = Expression();
-			Expect(38);
-			tab.MakeIteration(g); 
+			expect(38);
+			tab.makeIteration(g); 
 			break;
 		}
 		case 42: {
 			pos = SemText();
-			Node p = tab.NewNode(Node.sem, null, 0);
+			Node p = tab.newNode(Node.sem, null, 0);
 			p.pos = pos;
 			g = new Graph(p);
 			
 			break;
 		}
 		case 23: {
-			Get();
-			Node p = tab.NewNode(Node.any, null, t.line);  // p.set is set in tab.SetupAnys
+			get();
+			Node p = tab.newNode(Node.any, null, t.line);  // p.set is set in tab.setupAnys
 			g = new Graph(p);
 			
 			break;
 		}
 		case 39: {
-			Get();
-			Node p = tab.NewNode(Node.sync, null, 0);
+			get();
+			Node p = tab.newNode(Node.sync, null, 0);
 			g = new Graph(p);
 			
 			break;
 		}
-		default: SynErr(56); break;
+		default: synErr(56); break;
 		}
 		if (g == null) // invalid start of Factor
-		 g = new Graph(tab.NewNode(Node.eps, null, 0));
+		 g = new Graph(tab.newNode(Node.eps, null, 0));
 		
 		return g;
 	}
@@ -687,149 +687,149 @@ public class Parser {
 	void Attribs(Node n) {
 		int beg, col; 
 		if (la.kind == 24) {
-			Get();
+			get();
 			if (la.kind == 25 || la.kind == 26) {
 				if (la.kind == 25) {
-					Get();
+					get();
 				} else {
-					Get();
+					get();
 				}
 				beg = la.pos; 
-				while (StartOf(21)) {
-					if (StartOf(22)) {
-						Get();
+				while (startOf(21)) {
+					if (startOf(22)) {
+						get();
 					} else if (la.kind == 31 || la.kind == 35) {
 						Bracketed();
 					} else {
-						Get();
-						SemErr("bad string in attributes"); 
+						get();
+						semErr("bad string in attributes"); 
 					}
 				}
-				n.retVar = scanner.buffer.GetString(beg, la.pos); 
+				n.retVar = scanner.buffer.getString(beg, la.pos); 
 				if (la.kind == 27) {
-					Get();
+					get();
 				} else if (la.kind == 28) {
-					Get();
+					get();
 					beg = la.pos; col = la.col; 
-					while (StartOf(9)) {
-						if (StartOf(23)) {
-							Get();
+					while (startOf(9)) {
+						if (startOf(23)) {
+							get();
 						} else {
-							Get();
-							SemErr("bad string in attributes"); 
+							get();
+							semErr("bad string in attributes"); 
 						}
 					}
-					Expect(27);
+					expect(27);
 					if (t.pos > beg) n.pos = new Position(beg, t.pos, col); 
-				} else SynErr(57);
-			} else if (StartOf(10)) {
+				} else synErr(57);
+			} else if (startOf(10)) {
 				beg = la.pos; col = la.col; 
-				if (StartOf(11)) {
-					if (StartOf(24)) {
-						Get();
+				if (startOf(11)) {
+					if (startOf(24)) {
+						get();
 					} else {
-						Get();
-						SemErr("bad string in attributes"); 
+						get();
+						semErr("bad string in attributes"); 
 					}
-					while (StartOf(9)) {
-						if (StartOf(23)) {
-							Get();
+					while (startOf(9)) {
+						if (startOf(23)) {
+							get();
 						} else {
-							Get();
-							SemErr("bad string in attributes"); 
+							get();
+							semErr("bad string in attributes"); 
 						}
 					}
 				}
-				Expect(27);
+				expect(27);
 				if (t.pos > beg) n.pos = new Position(beg, t.pos, col); 
-			} else SynErr(58);
+			} else synErr(58);
 		} else if (la.kind == 29) {
-			Get();
+			get();
 			if (la.kind == 25 || la.kind == 26) {
 				if (la.kind == 25) {
-					Get();
+					get();
 				} else {
-					Get();
+					get();
 				}
 				beg = la.pos; 
-				while (StartOf(25)) {
-					if (StartOf(26)) {
-						Get();
+				while (startOf(25)) {
+					if (startOf(26)) {
+						get();
 					} else if (la.kind == 31 || la.kind == 35) {
 						Bracketed();
 					} else {
-						Get();
-						SemErr("bad string in attributes"); 
+						get();
+						semErr("bad string in attributes"); 
 					}
 				}
-				n.retVar = scanner.buffer.GetString(beg, la.pos); 
+				n.retVar = scanner.buffer.getString(beg, la.pos); 
 				if (la.kind == 30) {
-					Get();
+					get();
 				} else if (la.kind == 28) {
-					Get();
+					get();
 					beg = la.pos; col = la.col; 
-					while (StartOf(12)) {
-						if (StartOf(27)) {
-							Get();
+					while (startOf(12)) {
+						if (startOf(27)) {
+							get();
 						} else {
-							Get();
-							SemErr("bad string in attributes"); 
+							get();
+							semErr("bad string in attributes"); 
 						}
 					}
-					Expect(30);
+					expect(30);
 					if (t.pos > beg) n.pos = new Position(beg, t.pos, col); 
-				} else SynErr(59);
-			} else if (StartOf(10)) {
+				} else synErr(59);
+			} else if (startOf(10)) {
 				beg = la.pos; col = la.col; 
-				if (StartOf(13)) {
-					if (StartOf(28)) {
-						Get();
+				if (startOf(13)) {
+					if (startOf(28)) {
+						get();
 					} else {
-						Get();
-						SemErr("bad string in attributes"); 
+						get();
+						semErr("bad string in attributes"); 
 					}
-					while (StartOf(12)) {
-						if (StartOf(27)) {
-							Get();
+					while (startOf(12)) {
+						if (startOf(27)) {
+							get();
 						} else {
-							Get();
-							SemErr("bad string in attributes"); 
+							get();
+							semErr("bad string in attributes"); 
 						}
 					}
 				}
-				Expect(30);
+				expect(30);
 				if (t.pos > beg) n.pos = new Position(beg, t.pos, col); 
-			} else SynErr(60);
-		} else SynErr(61);
+			} else synErr(60);
+		} else synErr(61);
 	}
 
 	void Condition() {
-		while (StartOf(29)) {
+		while (startOf(29)) {
 			if (la.kind == 35) {
-				Get();
+				get();
 				Condition();
 			} else {
-				Get();
+				get();
 			}
 		}
-		Expect(36);
+		expect(36);
 	}
 
 	Graph  TokenTerm() {
 		Graph  g;
 		Graph g2; 
 		g = TokenFactor();
-		while (StartOf(7)) {
+		while (startOf(7)) {
 			g2 = TokenFactor();
-			tab.MakeSequence(g, g2); 
+			tab.makeSequence(g, g2); 
 		}
 		if (la.kind == 41) {
-			Get();
-			Expect(35);
+			get();
+			expect(35);
 			g2 = TokenExpr();
-			tab.SetContextTrans(g2.l); dfa.hasCtxMoves = true;
-			tab.MakeSequence(g, g2); 
-			Expect(36);
+			tab.setContextTrans(g2.l); dfa.hasCtxMoves = true;
+			tab.makeSequence(g, g2); 
+			expect(36);
 		}
 		return g;
 	}
@@ -841,74 +841,74 @@ public class Parser {
 		if (la.kind == 1 || la.kind == 3 || la.kind == 5) {
 			s = Sym();
 			if (s.kind == id) {
-			 CharClass c = tab.FindCharClass(s.name);
+			 CharClass c = tab.findCharClass(s.name);
 			 if (c == null) {
-			   SemErr("undefined name");
-			   c = tab.NewCharClass(s.name, new CharSet());
+			   semErr("undefined name");
+			   c = tab.newCharClass(s.name, new CharSet());
 			 }
-			 Node p = tab.NewNode(Node.clas, null, 0); p.val = c.n;
+			 Node p = tab.newNode(Node.clas, null, 0); p.val = c.n;
 			 g = new Graph(p);
 			 tokenString = noString;
 			} else { // str
-			 g = tab.StrToGraph(s.name);
+			 g = tab.strToGraph(s.name);
 			 if (tokenString == null) tokenString = s.name;
 			 else tokenString = noString;
 			}
 			
 		} else if (la.kind == 35) {
-			Get();
+			get();
 			g = TokenExpr();
-			Expect(36);
+			expect(36);
 		} else if (la.kind == 31) {
-			Get();
+			get();
 			g = TokenExpr();
-			Expect(32);
-			tab.MakeOption(g); tokenString = noString; 
+			expect(32);
+			tab.makeOption(g); tokenString = noString; 
 		} else if (la.kind == 37) {
-			Get();
+			get();
 			g = TokenExpr();
-			Expect(38);
-			tab.MakeIteration(g); tokenString = noString; 
-		} else SynErr(62);
+			expect(38);
+			tab.makeIteration(g); tokenString = noString; 
+		} else synErr(62);
 		if (g == null) // invalid start of TokenFactor
-		 g = new Graph(tab.NewNode(Node.eps, null, 0)); 
+		 g = new Graph(tab.newNode(Node.eps, null, 0)); 
 		return g;
 	}
 
 	void Bracketed() {
 		if (la.kind == 35) {
-			Get();
-			while (StartOf(29)) {
+			get();
+			while (startOf(29)) {
 				if (la.kind == 31 || la.kind == 35) {
 					Bracketed();
 				} else {
-					Get();
+					get();
 				}
 			}
-			Expect(36);
+			expect(36);
 		} else if (la.kind == 31) {
-			Get();
-			while (StartOf(30)) {
+			get();
+			while (startOf(30)) {
 				if (la.kind == 31 || la.kind == 35) {
 					Bracketed();
 				} else {
-					Get();
+					get();
 				}
 			}
-			Expect(32);
-		} else SynErr(63);
+			expect(32);
+		} else synErr(63);
 	}
 
 
 
-	public void Parse() {
+	public void parse() {
 		la = new Token();
 		la.val = "";		
-		Get();
+		get();
 		Coco();
-		Expect(0);
+		expect(0);
 
-		scanner.buffer.Close();
+		scanner.buffer.close();
 	}
 
 	private static final boolean[][] set = {
@@ -964,7 +964,7 @@ class Errors {
 		errorStream.println(b.toString());
 	}
 	
-	public void SynErr (int line, int col, int n) {
+	public void synErr (int line, int col, int n) {
 		String s;
 		switch (n) {
 			case 0: s = "EOF expected"; break;
@@ -1037,21 +1037,21 @@ class Errors {
 		count++;
 	}
 
-	public void SemErr (int line, int col, String s) {	
+	public void semErr (int line, int col, String s) {	
 		printMsg(line, col, s);
 		count++;
 	}
 	
-	public void SemErr (String s) {
+	public void semErr (String s) {
 		errorStream.println(s);
 		count++;
 	}
 	
-	public void Warning (int line, int col, String s) {	
+	public void warning (int line, int col, String s) {	
 		printMsg(line, col, s);
 	}
 	
-	public void Warning (String s) {
+	public void warning (String s) {
 		errorStream.println(s);
 	}
 } // Errors
