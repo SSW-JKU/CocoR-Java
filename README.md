@@ -15,6 +15,17 @@ mvn install
 This runs the tests, writes a coverage report to `target/site/jacoco/index.html`,
 and installs the jar in the local Maven repository.
 
+## Code style
+
+`mvn verify` fails if the code is not formatted with google-java-format or
+violates the rules in `config/checkstyle.xml`. To format the code, run:
+
+```sh
+mvn spotless:apply
+```
+
+The generated files `Scanner.java` and `Parser.java` are excluded from both.
+
 ## Command line
 
 ```sh
