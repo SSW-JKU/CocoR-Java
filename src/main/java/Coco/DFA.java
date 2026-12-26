@@ -39,7 +39,6 @@ import java.io.PrintWriter;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -1016,7 +1015,7 @@ public class DFA {
           trace.write("                   ");
         }
         if (action.typ == Node.clas) {
-          trace.write(((CharClass) tab.classes.get(action.sym)).name);
+          trace.write(tab.classes.get(action.sym).name);
         } else {
           trace.write(ch((char) action.sym), 3);
         }
@@ -1229,12 +1228,9 @@ public class DFA {
 
   String symName(Symbol sym) {
     if (Character.isLetter(sym.name.charAt(0))) { // real name value is stored in Tab.literals
-      // foreach (DictionaryEntry e in Tab.literals)
-      java.util.Iterator iter = tab.literals.entrySet().iterator();
-      while (iter.hasNext()) {
-        Map.Entry me = (Map.Entry) iter.next();
-        if ((Symbol) me.getValue() == sym) {
-          return (String) me.getKey();
+      for (Map.Entry<String, Symbol> literal : tab.literals.entrySet()) {
+        if (literal.getValue() == sym) {
+          return literal.getKey();
         }
       }
     }
@@ -1242,19 +1238,16 @@ public class DFA {
   }
 
   void genLiterals() {
-    List[] ts = new List[] {tab.terminals, tab.pragmas};
-    for (int i = 0; i < ts.length; ++i) {
-      Iterator iter = ts[i].iterator();
-      while (iter.hasNext()) {
-        Symbol sym = (Symbol) iter.next();
-        if (sym.tokenKind == Symbol.litToken) {
-          String name = symName(sym);
-          if (ignoreCase) {
-            name = name.toLowerCase();
-          }
-          // sym.name stores literals with quotes, e.g. "\"Literal\"",
-          gen.println("    literals.put(" + name + ", " + sym.kind() + ");");
+    List<Symbol> symbols = new ArrayList<>(tab.terminals);
+    symbols.addAll(tab.pragmas);
+    for (Symbol sym : symbols) {
+      if (sym.tokenKind == Symbol.litToken) {
+        String name = symName(sym);
+        if (ignoreCase) {
+          name = name.toLowerCase();
         }
+        // sym.name stores literals with quotes, e.g. "\"Literal\"",
+        gen.println("    literals.put(" + name + ", " + sym.kind() + ");");
       }
     }
   }

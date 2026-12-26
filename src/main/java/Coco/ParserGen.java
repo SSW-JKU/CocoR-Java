@@ -59,7 +59,7 @@ public class ParserGen {
   StringWriter err; // generated parser error messages
   String srcName; // name of attributed grammar file
   String srcDir; // directory of attributed grammar file
-  ArrayList symSet = new ArrayList();
+  List<BitSet> symSet = new ArrayList<>();
 
   Tab tab; // other Coco objects
   Trace trace;
@@ -191,11 +191,11 @@ public class ParserGen {
 
   int newCondSet(BitSet s) {
     for (int i = 1; i < symSet.size(); i++) { // skip symSet[0] (reserved for union of SYNC sets)
-      if (Sets.equals(s, (BitSet) symSet.get(i))) {
+      if (Sets.equals(s, symSet.get(i))) {
         return i;
       }
     }
-    symSet.add(s.clone());
+    symSet.add((BitSet) s.clone());
     return symSet.size() - 1;
   }
 
@@ -208,8 +208,7 @@ public class ParserGen {
     } else if (n == 0) {
       conds.add("false"); // happens if an ANY set matches no symbol
     } else if (n <= maxTerm) {
-      for (int i = 0; i < tab.terminals.size(); i++) {
-        Symbol sym = (Symbol) tab.terminals.get(i);
+      for (Symbol sym : tab.terminals) {
         if (s.get(sym.n)) {
           conds.add("la.kind == " + sym.kind());
         }
@@ -227,8 +226,7 @@ public class ParserGen {
   }
 
   void putCaseLabels(BitSet s, int indent) {
-    for (int i = 0; i < tab.terminals.size(); i++) {
-      Symbol sym = (Symbol) tab.terminals.get(i);
+    for (Symbol sym : tab.terminals) {
       if (s.get(sym.n)) {
         genLine(indent, "case " + sym.kindName + ":");
       }
@@ -404,13 +402,8 @@ public class ParserGen {
   }
 
   void genTokenKinds() {
-    List<Symbol> symbols = new ArrayList<>();
-    for (Object sym : tab.terminals) {
-      symbols.add((Symbol) sym);
-    }
-    for (Object sym : tab.pragmas) {
-      symbols.add((Symbol) sym);
-    }
+    List<Symbol> symbols = new ArrayList<>(tab.terminals);
+    symbols.addAll(tab.pragmas);
     for (int i = 0; i < symbols.size(); i++) {
       Symbol sym = symbols.get(i);
       String end = i == symbols.size() - 1 ? ";" : ",";
@@ -423,9 +416,7 @@ public class ParserGen {
   }
 
   void genCodePragmas() {
-    // foreach (Symbol sym in Symbol.pragmas) {
-    for (int i = 0; i < tab.pragmas.size(); i++) {
-      Symbol sym = (Symbol) tab.pragmas.get(i);
+    for (Symbol sym : tab.pragmas) {
       genLine(3, "if (la.kind == " + sym.kind() + ") {");
       copySourceLines(sym.semPos, 4);
       genLine(3, "}");
@@ -433,8 +424,7 @@ public class ParserGen {
   }
 
   void genProductions() {
-    for (int i = 0; i < tab.nonterminals.size(); i++) {
-      Symbol sym = (Symbol) tab.nonterminals.get(i);
+    for (Symbol sym : tab.nonterminals) {
       curSy = sym;
       indent(1);
       if (sym.retType == null) {
@@ -460,11 +450,9 @@ public class ParserGen {
 
   void initSets() {
     for (int i = 0; i < symSet.size(); i++) {
-      BitSet s = (BitSet) symSet.get(i);
+      BitSet s = symSet.get(i);
       List<String> row = new ArrayList<>();
-      // foreach (Symbol sym in Symbol.terminals) {
-      for (int k = 0; k < tab.terminals.size(); k++) {
-        Symbol sym = (Symbol) tab.terminals.get(k);
+      for (Symbol sym : tab.terminals) {
         row.add(s.get(sym.n) ? "_T" : "_x");
       }
       row.add("_x");
@@ -493,9 +481,7 @@ public class ParserGen {
     fram = g.openFrame("Parser.frame");
     gen = g.openGen("Parser.java");
     err = new StringWriter();
-    // foreach (Symbol sym in Symbol.terminals)
-    for (int i = 0; i < tab.terminals.size(); i++) {
-      Symbol sym = (Symbol) tab.terminals.get(i);
+    for (Symbol sym : tab.terminals) {
       genErrorMsg(tErr, sym);
     }
 

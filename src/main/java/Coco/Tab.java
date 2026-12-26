@@ -33,8 +33,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.Hashtable;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -224,7 +223,8 @@ public class Tab {
   public Symbol eofSy; // end of file symbol
   public Symbol noSym; // used in case of an error
   public BitSet allSyncSets; // union of all synchronisation sets
-  public Hashtable literals; // symbols that are used as literals
+  public final Map<String, Symbol> literals =
+      new LinkedHashMap<>(); // symbols that are used as literals
 
   public String srcName; // name of the atg file (including path)
   public String srcDir; // directory path of the atg file
@@ -247,16 +247,15 @@ public class Tab {
     errors = parser.errors;
     eofSy = newSym(Node.t, "EOF", 0);
     dummyNode = newNode(Node.eps, null, 0);
-    literals = new Hashtable();
   }
 
   // ---------------------------------------------------------------------
   //  Symbol list management
   // ---------------------------------------------------------------------
 
-  public ArrayList terminals = new ArrayList();
-  public ArrayList pragmas = new ArrayList();
-  public ArrayList nonterminals = new ArrayList();
+  public final List<Symbol> terminals = new ArrayList<>();
+  public final List<Symbol> pragmas = new ArrayList<>();
+  public final List<Symbol> nonterminals = new ArrayList<>();
 
   String[] tKind = {"fixedToken", "classToken", "litToken", "classLitToken"};
 
@@ -285,17 +284,12 @@ public class Tab {
   }
 
   public Symbol findSym(String name) {
-    Symbol s;
-    // foreach (Symbol s in terminals)
-    for (int i = 0; i < terminals.size(); i++) {
-      s = (Symbol) terminals.get(i);
+    for (Symbol s : terminals) {
       if (s.name.compareTo(name) == 0) {
         return s;
       }
     }
-    // foreach (Symbol s in nonterminals)
-    for (int i = 0; i < nonterminals.size(); i++) {
-      s = (Symbol) nonterminals.get(i);
+    for (Symbol s : nonterminals) {
       if (s.name.compareTo(name) == 0) {
         return s;
       }
@@ -341,36 +335,25 @@ public class Tab {
     trace.writeLine("------------");
     trace.writeLine();
     trace.writeLine(" nr name           typ  hasAt graph  del   line tokenKind");
-    // foreach (Symbol sym in Symbol.terminals)
-    for (int i = 0; i < terminals.size(); i++) {
-      printSym((Symbol) terminals.get(i));
+    for (Symbol sym : terminals) {
+      printSym(sym);
     }
-    // foreach (Symbol sym in Symbol.pragmas)
-    for (int i = 0; i < pragmas.size(); i++) {
-      printSym((Symbol) pragmas.get(i));
+    for (Symbol sym : pragmas) {
+      printSym(sym);
     }
-    // foreach (Symbol sym in Symbol.nonterminals)
-    for (int i = 0; i < nonterminals.size(); i++) {
-      printSym((Symbol) nonterminals.get(i));
+    for (Symbol sym : nonterminals) {
+      printSym(sym);
     }
     trace.writeLine();
     trace.writeLine("Literal Tokens:");
     trace.writeLine("--------------");
-    java.util.Iterator iter = literals.entrySet().iterator();
-    Map.Entry me = null;
-    // foreach (DictionaryEntry e in literals) {
-    while (iter.hasNext()) {
-      me = (Map.Entry) iter.next();
-      trace.writeLine("_" + ((Symbol) me.getValue()).name + " = " + me.getKey() + ".");
-    }
+    literals.forEach((literal, sym) -> trace.writeLine("_" + sym.name + " = " + literal + "."));
     trace.writeLine();
   }
 
   public void printSet(BitSet s, int indent) {
     int col = indent;
-    // foreach (Symbol sym in Symbol.terminals) {
-    for (int i = 0; i < terminals.size(); i++) {
-      Symbol sym = (Symbol) terminals.get(i);
+    for (Symbol sym : terminals) {
       if (s.get(sym.n)) {
         int len = sym.name.length();
         if (col + len >= 80) {
@@ -393,7 +376,7 @@ public class Tab {
   //  Syntax graph management
   // ---------------------------------------------------------------------
 
-  public ArrayList nodes = new ArrayList();
+  public List<Node> nodes = new ArrayList<>();
   public String[] nTyp = {
     "    ", "t   ", "pr  ", "nt  ", "clas", "chr ", "wt  ", "any ",
     "eps ", /* AW 03-01-14 nTyp[0]: " " --> "    " */ "sync", "sem ", "alt ", "iter", "opt ", "rslv"
@@ -489,7 +472,7 @@ public class Tab {
   }
 
   public void deleteNodes() {
-    nodes = new ArrayList();
+    nodes = new ArrayList<>();
     dummyNode = newNode(Node.eps, null, 0);
   }
 
@@ -579,16 +562,14 @@ public class Tab {
     trace.writeLine("   n type name          next  down   sub   pos  line");
     trace.writeLine("                               val  code");
     trace.writeLine("----------------------------------------------------");
-    // foreach (Node p in nodes) {
-    for (int i = 0; i < nodes.size(); i++) {
-      Node p = (Node) nodes.get(i);
+    for (Node p : nodes) {
       trace.write(Integer.toString(p.n), 4);
       trace.write(" " + nTyp[p.typ] + " ");
       if (p.sym != null) {
         trace.write(name(p.sym.name), 12);
         trace.write(" ");
       } else if (p.typ == Node.clas) {
-        CharClass c = (CharClass) classes.get(p.val);
+        CharClass c = classes.get(p.val);
         trace.write(name(c.name), 12);
         trace.write(" ");
       } else {
@@ -643,7 +624,7 @@ public class Tab {
   //  character class management
   // ---------------------------------------------------------------------
 
-  public ArrayList classes = new ArrayList();
+  public final List<CharClass> classes = new ArrayList<>();
   public int dummyName = 'A';
 
   public CharClass newCharClass(String name, CharSet s) {
@@ -657,9 +638,7 @@ public class Tab {
   }
 
   public CharClass findCharClass(String name) {
-    // foreach (CharClass c in classes)
-    for (int i = 0; i < classes.size(); i++) {
-      CharClass c = (CharClass) classes.get(i);
+    for (CharClass c : classes) {
       if (c.name.compareTo(name) == 0) {
         return c;
       }
@@ -668,9 +647,7 @@ public class Tab {
   }
 
   public CharClass findCharClass(CharSet s) {
-    // foreach (CharClass c in classes)
-    for (int i = 0; i < classes.size(); i++) {
-      CharClass c = (CharClass) classes.get(i);
+    for (CharClass c : classes) {
       if (s.sameElements(c.set)) {
         return c;
       }
@@ -679,7 +656,7 @@ public class Tab {
   }
 
   public CharSet charClassSet(int i) {
-    return ((CharClass) classes.get(i)).set;
+    return classes.get(i).set;
   }
 
   // -------------------- character class printing -----------------------
@@ -703,9 +680,7 @@ public class Tab {
   }
 
   public void writeCharClasses() {
-    // foreach (CharClass c in classes) {
-    for (int i = 0; i < classes.size(); i++) {
-      CharClass c = (CharClass) classes.get(i);
+    for (CharClass c : classes) {
       trace.write(c.name + ": ", -10);
       writeCharSet(c.set);
       trace.writeLine();
@@ -781,16 +756,11 @@ public class Tab {
   }
 
   void compFirstSets() {
-    Symbol sym;
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       sym.first = new BitSet(terminals.size());
       sym.firstReady = false;
     }
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       sym.first = first(sym.graph);
       sym.firstReady = true;
     }
@@ -818,9 +788,7 @@ public class Tab {
   void complete(Symbol sym) {
     if (!visited.get(sym.n)) {
       visited.set(sym.n);
-      // foreach (Symbol s in Symbol.nonterminals) {
-      for (int i = 0; i < nonterminals.size(); i++) {
-        Symbol s = (Symbol) nonterminals.get(i);
+      for (Symbol s : nonterminals) {
         if (sym.nts.get(s.n)) {
           complete(s);
           sym.follow.or(s.follow);
@@ -835,12 +803,8 @@ public class Tab {
   void compFollowSets() {
     int nNonterminals = nonterminals.size();
     int nTerminals = terminals.size();
-    Iterator iter;
 
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    iter = nonterminals.iterator();
-    while (iter.hasNext()) {
-      Symbol sym = (Symbol) iter.next();
+    for (Symbol sym : nonterminals) {
       sym.follow = new BitSet(nTerminals);
       sym.nts = new BitSet(nNonterminals);
     }
@@ -848,19 +812,15 @@ public class Tab {
     gramSy.follow.set(eofSy.n);
     visited = new BitSet(nodes.size());
 
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    iter = nonterminals.iterator();
-    while (iter.hasNext()) {
+    for (Symbol sym : nonterminals) {
       // get direct successors of nonterminals
-      curSy = (Symbol) iter.next();
+      curSy = sym;
       compFollow(curSy.graph);
     }
 
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    iter = nonterminals.iterator();
-    while (iter.hasNext()) {
+    for (Symbol sym : nonterminals) {
       // add indirect successors to followers
-      curSy = (Symbol) iter.next();
+      curSy = sym;
       visited = new BitSet(nNonterminals);
       complete(curSy);
     }
@@ -933,10 +893,7 @@ public class Tab {
   }
 
   void compAnySets() {
-    Symbol sym;
-    // foreach (Symbol sym in Symbol.nonterminals)
-    for (int i = 0; i < nonterminals.size(); i++) {
-      sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       findAS(sym.graph);
     }
   }
@@ -980,17 +937,14 @@ public class Tab {
     allSyncSets = new BitSet(terminals.size());
     allSyncSets.set(eofSy.n);
     visited = new BitSet(nodes.size());
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      curSy = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
+      curSy = sym;
       compSync(curSy.graph);
     }
   }
 
   public void setupAnys() {
-    // foreach (Node p in Node.nodes)
-    for (int i = 0; i < nodes.size(); i++) {
-      Node p = (Node) nodes.get(i);
+    for (Node p : nodes) {
       if (p.typ == Node.any) {
         p.set = new BitSet(terminals.size());
         p.set.set(0, terminals.size());
@@ -1001,21 +955,16 @@ public class Tab {
 
   public void compDeletableSymbols() {
     boolean changed;
-    Symbol sym;
     do {
       changed = false;
-      // foreach (Symbol sym in Symbol.nonterminals)
-      for (int i = 0; i < nonterminals.size(); i++) {
-        sym = (Symbol) nonterminals.get(i);
+      for (Symbol sym : nonterminals) {
         if (!sym.deletable && sym.graph != null && delGraph(sym.graph)) {
           sym.deletable = true;
           changed = true;
         }
       }
     } while (changed);
-    // foreach (Symbol sym in Symbol.nonterminals)
-    for (int i = 0; i < nonterminals.size(); i++) {
-      sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       if (sym.deletable) {
         errors.warning("  " + sym.name + " deletable");
       }
@@ -1024,9 +973,7 @@ public class Tab {
 
   public void renumberPragmas() {
     int n = terminals.size();
-    // foreach (Symbol sym in Symbol.pragmas)
-    for (int i = 0; i < pragmas.size(); i++) {
-      Symbol sym = (Symbol) pragmas.get(i);
+    for (Symbol sym : pragmas) {
       sym.n = n++;
     }
   }
@@ -1040,10 +987,9 @@ public class Tab {
     used.add(eofSy.kindName);
     used.add(noSym.kindName);
 
-    List<Object> symbols = new ArrayList<>(terminals);
+    List<Symbol> symbols = new ArrayList<>(terminals);
     symbols.addAll(pragmas);
-    for (Object o : symbols) {
-      Symbol sym = (Symbol) o;
+    for (Symbol sym : symbols) {
       if (sym != eofSy && sym != noSym) {
         String name = kindName(sym.name);
         String unique = name;
@@ -1126,10 +1072,7 @@ public class Tab {
       trace.writeLine("First & follow symbols:");
       trace.writeLine("----------------------");
       trace.writeLine();
-      Symbol sym;
-      // foreach (Symbol sym in Symbol.nonterminals) {
-      for (int i = 0; i < nonterminals.size(); i++) {
-        sym = (Symbol) nonterminals.get(i);
+      for (Symbol sym : nonterminals) {
         trace.writeLine(sym.name);
         trace.write("first:   ");
         printSet(sym.first, 10);
@@ -1142,9 +1085,7 @@ public class Tab {
       trace.writeLine();
       trace.writeLine("ANY and SYNC sets:");
       trace.writeLine("-----------------");
-      // foreach (Node p in Node.nodes)
-      for (int i = 0; i < nodes.size(); i++) {
-        Node p = (Node) nodes.get(i);
+      for (Node p : nodes) {
         if (p.typ == Node.any || p.typ == Node.sync) {
           trace.write("Line: ");
           trace.writeLine(Integer.toString(p.line), 4);
@@ -1327,7 +1268,7 @@ public class Tab {
     }
   }
 
-  void getSingles(Node p, ArrayList singles) {
+  void getSingles(Node p, List<Symbol> singles) {
     if (p == null) {
       return; // end of graph
     }
@@ -1350,13 +1291,11 @@ public class Tab {
 
   public boolean noCircularProductions() {
     boolean ok, changed, onLeftSide, onRightSide;
-    ArrayList list = new ArrayList();
-    for (int i = 0; i < nonterminals.size(); i++) {
-      Symbol sym = (Symbol) nonterminals.get(i);
-      ArrayList singles = new ArrayList();
+    List<CNode> list = new ArrayList<>();
+    for (Symbol sym : nonterminals) {
+      List<Symbol> singles = new ArrayList<>();
       getSingles(sym.graph, singles); // get nonterminals s such that sym-->s
-      for (int j = 0; j < singles.size(); j++) {
-        Symbol s = (Symbol) singles.get(j);
+      for (Symbol s : singles) {
         list.add(new CNode(sym, s));
       }
     }
@@ -1364,11 +1303,10 @@ public class Tab {
       changed = false;
       int i = 0;
       while (i < list.size()) {
-        CNode n = (CNode) list.get(i);
+        CNode n = list.get(i);
         onLeftSide = false;
         onRightSide = false;
-        for (int j = 0; j < list.size(); j++) {
-          CNode m = (CNode) list.get(j);
+        for (CNode m : list) {
           if (n.left == m.right) {
             onRightSide = true;
           }
@@ -1385,8 +1323,7 @@ public class Tab {
       }
     } while (changed);
     ok = true;
-    for (int i = 0; i < list.size(); i++) {
-      CNode n = (CNode) list.get(i);
+    for (CNode n : list) {
       ok = false;
       errors.semErr("  " + n.left.name + " --> " + n.right.name);
     }
@@ -1420,8 +1357,7 @@ public class Tab {
   }
 
   void checkOverlap(BitSet s1, BitSet s2, int cond) {
-    for (int i = 0; i < terminals.size(); i++) {
-      Symbol sym = (Symbol) terminals.get(i);
+    for (Symbol sym : terminals) {
       if (s1.get(sym.n) && s2.get(sym.n)) {
         ll1Error(cond, sym);
       }
@@ -1464,8 +1400,8 @@ public class Tab {
   }
 
   public void checkLL1() {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      curSy = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
+      curSy = sym;
       checkAlts(curSy.graph);
     }
   }
@@ -1531,9 +1467,8 @@ public class Tab {
   }
 
   public void checkResolvers() {
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      curSy = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
+      curSy = sym;
       checkRes(curSy.graph, false);
     }
   }
@@ -1542,8 +1477,7 @@ public class Tab {
 
   public boolean ntsComplete() {
     boolean complete = true;
-    for (int i = 0; i < nonterminals.size(); i++) {
-      Symbol sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       if (sym.graph == null) {
         complete = false;
         errors.semErr("  No production for " + sym.name);
@@ -1577,8 +1511,7 @@ public class Tab {
     visited = new BitSet(nonterminals.size());
     visited.set(gramSy.n);
     markReachedNts(gramSy.graph);
-    for (int i = 0; i < nonterminals.size(); i++) {
-      Symbol sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       if (!visited.get(sym.n)) {
         ok = false;
         errors.warning("  " + sym.name + " cannot be reached");
@@ -1611,16 +1544,14 @@ public class Tab {
     // a nonterminal is marked if it can be derived to terminal symbols
     do {
       changed = false;
-      for (int i = 0; i < nonterminals.size(); i++) {
-        Symbol sym = (Symbol) nonterminals.get(i);
+      for (Symbol sym : nonterminals) {
         if (!mark.get(sym.n) && isTerm(sym.graph, mark)) {
           mark.set(sym.n);
           changed = true;
         }
       }
     } while (changed);
-    for (int i = 0; i < nonterminals.size(); i++) {
-      Symbol sym = (Symbol) nonterminals.get(i);
+    for (Symbol sym : nonterminals) {
       if (!mark.get(sym.n)) {
         ok = false;
         errors.semErr("  " + sym.name + " cannot be derived to terminals");
@@ -1634,29 +1565,15 @@ public class Tab {
   // ---------------------------------------------------------------------
 
   public void xRef() {
-    TreeMap xref = new TreeMap(new SymbolComp());
+    Map<Symbol, List<Integer>> xref = new TreeMap<>(Comparator.comparing((Symbol sym) -> sym.name));
     // collect lines where symbols have been defined
-    // foreach (Symbol sym in Symbol.nonterminals) {
-    for (int i = 0; i < nonterminals.size(); i++) {
-      Symbol sym = (Symbol) nonterminals.get(i);
-      ArrayList list = (ArrayList) xref.get(sym);
-      if (list == null) {
-        list = new ArrayList();
-        xref.put(sym, list);
-      }
-      list.add(-sym.line);
+    for (Symbol sym : nonterminals) {
+      xref.computeIfAbsent(sym, key -> new ArrayList<>()).add(-sym.line);
     }
     // collect lines where symbols have been referenced
-    // foreach (Node n in Node.nodes) {
-    for (int i = 0; i < nodes.size(); i++) {
-      Node n = (Node) nodes.get(i);
+    for (Node n : nodes) {
       if (n.typ == Node.t || n.typ == Node.wt || n.typ == Node.nt) {
-        ArrayList list = (ArrayList) xref.get(n.sym);
-        if (list == null) {
-          list = new ArrayList();
-          xref.put(n.sym, list);
-        }
-        list.add(n.line);
+        xref.computeIfAbsent(n.sym, key -> new ArrayList<>()).add(n.line);
       }
     }
     // print cross reference list
@@ -1664,24 +1581,18 @@ public class Tab {
     trace.writeLine("Cross reference list:");
     trace.writeLine("--------------------");
     trace.writeLine();
-    // foreach (Symbol sym in xref.Keys) {
-    java.util.Iterator iter = xref.keySet().iterator();
-    while (iter.hasNext()) {
-      Symbol sym = (Symbol) iter.next();
+    for (Map.Entry<Symbol, List<Integer>> entry : xref.entrySet()) {
       trace.write("  ");
-      trace.write(name(sym.name), -12);
-      ArrayList list = (ArrayList) xref.get(sym);
+      trace.write(name(entry.getKey().name), -12);
       int col = 14;
-      // foreach (int line in list) {
-      for (int j = 0; j < list.size(); j++) {
-        Integer line = (Integer) list.get(j);
+      for (int line : entry.getValue()) {
         if (col + 5 > 80) {
           trace.writeLine();
           for (col = 1; col <= 14; col++) {
             trace.write(" ");
           }
         }
-        trace.write(line.toString(), 5);
+        trace.write(Integer.toString(line), 5);
         col += 5;
       }
       trace.writeLine();
@@ -1738,13 +1649,6 @@ public class Tab {
       }
     } else if ("$checkEOF".equals(name)) {
       checkEOF = "true".equals(value);
-    }
-  }
-
-  class SymbolComp implements Comparator {
-    @Override
-    public int compare(Object x, Object y) {
-      return ((Symbol) x).name.compareTo(((Symbol) y).name);
     }
   }
 }
