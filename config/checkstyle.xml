@@ -18,6 +18,7 @@
     <module name="InnerAssignment"/>
     <module name="MissingOverride"/>
     <module name="ModifierOrder"/>
+    <module name="NeedBraces"/>
     <module name="OneStatementPerLine"/>
     <module name="RedundantImport"/>
     <module name="SimplifyBooleanExpression"/>

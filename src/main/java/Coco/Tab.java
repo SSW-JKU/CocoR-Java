@@ -277,19 +277,26 @@ public class Tab {
     // foreach (Symbol s in terminals)
     for (int i = 0; i < terminals.size(); i++) {
       s = (Symbol) terminals.get(i);
-      if (s.name.compareTo(name) == 0) return s;
+      if (s.name.compareTo(name) == 0) {
+        return s;
+      }
     }
     // foreach (Symbol s in nonterminals)
     for (int i = 0; i < nonterminals.size(); i++) {
       s = (Symbol) nonterminals.get(i);
-      if (s.name.compareTo(name) == 0) return s;
+      if (s.name.compareTo(name) == 0) {
+        return s;
+      }
     }
     return null;
   }
 
   int Num(Node p) {
-    if (p == null) return 0;
-    else return p.n;
+    if (p == null) {
+      return 0;
+    } else {
+      return p.n;
+    }
   }
 
   void PrintSym(Symbol sym) {
@@ -298,13 +305,21 @@ public class Tab {
     trace.Write(Name(sym.name), -14);
     trace.Write(" ");
     trace.Write(nTyp[sym.typ], 2);
-    if (sym.attrPos == null) trace.Write(" false ");
-    else trace.Write(" true  ");
+    if (sym.attrPos == null) {
+      trace.Write(" false ");
+    } else {
+      trace.Write(" true  ");
+    }
     if (sym.typ == Node.nt) {
       trace.Write(Integer.toString(Num(sym.graph)), 5);
-      if (sym.deletable) trace.Write(" true  ");
-      else trace.Write(" false ");
-    } else trace.Write("            ");
+      if (sym.deletable) {
+        trace.Write(" true  ");
+      } else {
+        trace.Write(" false ");
+      }
+    } else {
+      trace.Write("            ");
+    }
     trace.Write(Integer.toString(sym.line), 5);
     trace.WriteLine(" " + tKind[sym.tokenKind]);
   }
@@ -348,13 +363,17 @@ public class Tab {
         int len = sym.name.length();
         if (col + len >= 80) {
           trace.WriteLine();
-          for (col = 1; col < indent; col++) trace.Write(" ");
+          for (col = 1; col < indent; col++) {
+            trace.Write(" ");
+          }
         }
         trace.Write(sym.name + " ");
         col += len + 1;
       }
     }
-    if (col == indent) trace.Write("-- empty set --");
+    if (col == indent) {
+      trace.Write("-- empty set --");
+    }
     trace.WriteLine();
   }
 
@@ -403,10 +422,14 @@ public class Tab {
     g2.l.up = true;
     g2.r.up = true;
     Node p = g1.l;
-    while (p.down != null) p = p.down;
+    while (p.down != null) {
+      p = p.down;
+    }
     p.down = g2.l;
     p = g1.r;
-    while (p.next != null) p = p.next;
+    while (p.next != null) {
+      p = p.next;
+    }
     // append alternative to g1' list of open ends
     p.next = g2.l;
     // append g2's list of open ends to g1' list of open ends
@@ -460,7 +483,9 @@ public class Tab {
 
   public Graph StrToGraph(String str) {
     String s = Unescape(str.substring(1, str.length() - 1));
-    if (s.length() == 0) parser.SemErr("empty token not allowed");
+    if (s.length() == 0) {
+      parser.SemErr("empty token not allowed");
+    }
     Graph g = new Graph();
     g.r = dummyNode;
     for (int i = 0; i < s.length(); i++) {
@@ -483,7 +508,9 @@ public class Tab {
         SetContextTrans(p.sub);
         SetContextTrans(p.down);
       }
-      if (p.up) break;
+      if (p.up) {
+        break;
+      }
       p = p.next;
     }
   }
@@ -499,15 +526,18 @@ public class Tab {
   }
 
   public boolean DelNode(Node p) {
-    if (p.typ == Node.nt) return p.sym.deletable;
-    else if (p.typ == Node.alt) return DelSubGraph(p.sub) || p.down != null && DelSubGraph(p.down);
-    else
+    if (p.typ == Node.nt) {
+      return p.sym.deletable;
+    } else if (p.typ == Node.alt) {
+      return DelSubGraph(p.sub) || p.down != null && DelSubGraph(p.down);
+    } else {
       return p.typ == Node.iter
           || p.typ == Node.opt
           || p.typ == Node.sem
           || p.typ == Node.eps
           || p.typ == Node.sync
           || p.typ == Node.rslv;
+    }
   }
 
   // -------------------- graph printing ------------------------
@@ -518,8 +548,11 @@ public class Tab {
   }
 
   String Pos(Position pos) {
-    if (pos == null) return "     ";
-    else return trace.formatString(Integer.toString(pos.beg), 5);
+    if (pos == null) {
+      return "     ";
+    } else {
+      return trace.formatString(Integer.toString(pos.beg), 5);
+    }
   }
 
   public String Name(String name) {
@@ -546,7 +579,9 @@ public class Tab {
         CharClass c = (CharClass) classes.get(p.val);
         trace.Write(Name(c.name), 12);
         trace.Write(" ");
-      } else trace.Write("             ");
+      } else {
+        trace.Write("             ");
+      }
       trace.Write(Ptr(p.next, p.up), 5);
       trace.Write(" ");
       switch (p.typ) {
@@ -598,7 +633,9 @@ public class Tab {
   public int dummyName = 'A';
 
   public CharClass NewCharClass(String name, CharSet s) {
-    if (name.compareTo("#") == 0) name = "#" + (char) dummyName++;
+    if (name.compareTo("#") == 0) {
+      name = "#" + (char) dummyName++;
+    }
     CharClass c = new CharClass(name, s);
     c.n = classes.size();
     classes.add(c);
@@ -609,7 +646,9 @@ public class Tab {
     // foreach (CharClass c in classes)
     for (int i = 0; i < classes.size(); i++) {
       CharClass c = (CharClass) classes.get(i);
-      if (c.name.compareTo(name) == 0) return c;
+      if (c.name.compareTo(name) == 0) {
+        return c;
+      }
     }
     return null;
   }
@@ -618,7 +657,9 @@ public class Tab {
     // foreach (CharClass c in classes)
     for (int i = 0; i < classes.size(); i++) {
       CharClass c = (CharClass) classes.get(i);
-      if (s.Equals(c.set)) return c;
+      if (s.Equals(c.set)) {
+        return c;
+      }
     }
     return null;
   }
@@ -630,8 +671,11 @@ public class Tab {
   // -------------------- character class printing -----------------------
 
   String Ch(int ch) {
-    if (ch < ' ' || ch >= 127 || ch == '\'' || ch == '\\') return Integer.toString(ch);
-    else return ("'" + (char) ch + "'");
+    if (ch < ' ' || ch >= 127 || ch == '\'' || ch == '\\') {
+      return Integer.toString(ch);
+    } else {
+      return ("'" + (char) ch + "'");
+    }
   }
 
   void WriteCharSet(CharSet s) {
@@ -667,8 +711,11 @@ public class Tab {
       switch (p.typ) {
         case Node.nt:
           {
-            if (p.sym.firstReady) fs.or(p.sym.first);
-            else fs.or(First0(p.sym.graph, mark));
+            if (p.sym.firstReady) {
+              fs.or(p.sym.first);
+            } else {
+              fs.or(First0(p.sym.graph, mark));
+            }
             break;
           }
         case Node.t:
@@ -695,7 +742,9 @@ public class Tab {
             break;
           }
       }
-      if (!DelNode(p)) break;
+      if (!DelNode(p)) {
+        break;
+      }
       p = p.next;
     }
     return fs;
@@ -705,8 +754,11 @@ public class Tab {
     BitSet fs = First0(p, new BitSet(nodes.size()));
     if (ddt[3]) {
       trace.WriteLine();
-      if (p != null) trace.WriteLine("First: node = " + p.n);
-      else trace.WriteLine("First: node = null");
+      if (p != null) {
+        trace.WriteLine("First: node = " + p.n);
+      } else {
+        trace.WriteLine("First: node = null");
+      }
       PrintSet(fs, 0);
     }
     return fs;
@@ -734,7 +786,9 @@ public class Tab {
       if (p.typ == Node.nt) {
         BitSet s = First(p.next);
         p.sym.follow.or(s);
-        if (DelGraph(p.next)) p.sym.nts.set(curSy.n);
+        if (DelGraph(p.next)) {
+          p.sym.nts.set(curSy.n);
+        }
       } else if (p.typ == Node.opt || p.typ == Node.iter) {
         CompFollow(p.sub);
       } else if (p.typ == Node.alt) {
@@ -754,7 +808,9 @@ public class Tab {
         if (sym.nts.get(s.n)) {
           Complete(s);
           sym.follow.or(s.follow);
-          if (sym == curSy) sym.nts.clear(s.n);
+          if (sym == curSy) {
+            sym.nts.clear(s.n);
+          }
         }
       }
     }
@@ -795,14 +851,23 @@ public class Tab {
   }
 
   Node LeadingAny(Node p) {
-    if (p == null) return null;
+    if (p == null) {
+      return null;
+    }
     Node a = null;
-    if (p.typ == Node.any) a = p;
-    else if (p.typ == Node.alt) {
+    if (p.typ == Node.any) {
+      a = p;
+    } else if (p.typ == Node.alt) {
       a = LeadingAny(p.sub);
-      if (a == null) a = LeadingAny(p.down);
-    } else if (p.typ == Node.opt || p.typ == Node.iter) a = LeadingAny(p.sub);
-    if (a == null && DelNode(p) && !p.up) a = LeadingAny(p.next);
+      if (a == null) {
+        a = LeadingAny(p.down);
+      }
+    } else if (p.typ == Node.opt || p.typ == Node.iter) {
+      a = LeadingAny(p.sub);
+    }
+    if (a == null && DelNode(p) && !p.up) {
+      a = LeadingAny(p.next);
+    }
     return a;
   }
 
@@ -812,7 +877,9 @@ public class Tab {
       if (p.typ == Node.opt || p.typ == Node.iter) {
         FindAS(p.sub);
         a = LeadingAny(p.sub);
-        if (a != null) Sets.Subtract(a.set, First(p.next));
+        if (a != null) {
+          Sets.Subtract(a.set, First(p.next));
+        }
       } else if (p.typ == Node.alt) {
         BitSet s1 = new BitSet(terminals.size());
         Node q = p;
@@ -823,7 +890,9 @@ public class Tab {
             BitSet h = First(q.down);
             h.or(s1);
             Sets.Subtract(a.set, h);
-          } else s1.or(First(q.sub));
+          } else {
+            s1.or(First(q.sub));
+          }
           q = q.down;
         }
       }
@@ -840,7 +909,9 @@ public class Tab {
         }
       }
 
-      if (p.up) break;
+      if (p.up) {
+        break;
+      }
       p = p.next;
     }
   }
@@ -856,14 +927,19 @@ public class Tab {
 
   public BitSet Expected(Node p, Symbol curSy) {
     BitSet s = First(p);
-    if (DelGraph(p)) s.or(curSy.follow);
+    if (DelGraph(p)) {
+      s.or(curSy.follow);
+    }
     return s;
   }
 
   // does not look behind resolvers; only called during LL(1) test and in CheckRes
   public BitSet Expected0(Node p, Symbol curSy) {
-    if (p.typ == Node.rslv) return new BitSet(terminals.size());
-    else return Expected(p, curSy);
+    if (p.typ == Node.rslv) {
+      return new BitSet(terminals.size());
+    } else {
+      return Expected(p, curSy);
+    }
   }
 
   void CompSync(Node p) {
@@ -877,7 +953,9 @@ public class Tab {
       } else if (p.typ == Node.alt) {
         CompSync(p.sub);
         CompSync(p.down);
-      } else if (p.typ == Node.opt || p.typ == Node.iter) CompSync(p.sub);
+      } else if (p.typ == Node.opt || p.typ == Node.iter) {
+        CompSync(p.sub);
+      }
       p = p.next;
     }
   }
@@ -922,7 +1000,9 @@ public class Tab {
     // foreach (Symbol sym in Symbol.nonterminals)
     for (int i = 0; i < nonterminals.size(); i++) {
       sym = (Symbol) nonterminals.get(i);
-      if (sym.deletable) errors.Warning("  " + sym.name + " deletable");
+      if (sym.deletable) {
+        errors.Warning("  " + sym.name + " deletable");
+      }
     }
   }
 
@@ -987,19 +1067,28 @@ public class Tab {
     int val = 0;
     for (int i = 0; i < s.length(); i++) {
       char ch = s.charAt(i);
-      if ('0' <= ch && ch <= '9') val = 16 * val + (ch - '0');
-      else if ('a' <= ch && ch <= 'f') val = 16 * val + (10 + ch - 'a');
-      else if ('A' <= ch && ch <= 'F') val = 16 * val + (10 + ch - 'A');
-      else parser.SemErr("bad escape sequence in string or character");
+      if ('0' <= ch && ch <= '9') {
+        val = 16 * val + (ch - '0');
+      } else if ('a' <= ch && ch <= 'f') {
+        val = 16 * val + (10 + ch - 'a');
+      } else if ('A' <= ch && ch <= 'F') {
+        val = 16 * val + (10 + ch - 'A');
+      } else {
+        parser.SemErr("bad escape sequence in string or character");
+      }
     }
-    if (val > Character.MAX_VALUE) /* pdt */
+    if (val > Character.MAX_VALUE) {
+      /* pdt */
       parser.SemErr("bad escape sequence in string or character");
+    }
     return (char) val;
   }
 
   String Char2Hex(char ch) {
     String hex = Integer.toHexString((int) ch);
-    for (int i = hex.length(); i < 4; i++) hex = "0" + hex;
+    for (int i = hex.length(); i < 4; i++) {
+      hex = "0" + hex;
+    }
     return "\\u" + hex;
   }
 
@@ -1102,8 +1191,11 @@ public class Tab {
           buf.append("\\n");
           break;
         default:
-          if (ch < ' ' || ch > '\u007f') buf.append(Char2Hex(ch));
-          else buf.append(ch);
+          if (ch < ' ' || ch > '\u007f') {
+            buf.append(Char2Hex(ch));
+          } else {
+            buf.append(ch);
+          }
           break;
       }
     }
@@ -1136,16 +1228,24 @@ public class Tab {
   }
 
   void GetSingles(Node p, ArrayList singles) {
-    if (p == null) return; // end of graph
+    if (p == null) {
+      return; // end of graph
+    }
     if (p.typ == Node.nt) {
-      if (p.up || DelGraph(p.next)) singles.add(p.sym);
+      if (p.up || DelGraph(p.next)) {
+        singles.add(p.sym);
+      }
     } else if (p.typ == Node.alt || p.typ == Node.iter || p.typ == Node.opt) {
       if (p.up || DelGraph(p.next)) {
         GetSingles(p.sub, singles);
-        if (p.typ == Node.alt) GetSingles(p.down, singles);
+        if (p.typ == Node.alt) {
+          GetSingles(p.down, singles);
+        }
       }
     }
-    if (!p.up && DelNode(p)) GetSingles(p.next, singles);
+    if (!p.up && DelNode(p)) {
+      GetSingles(p.next, singles);
+    }
   }
 
   public boolean NoCircularProductions() {
@@ -1168,8 +1268,12 @@ public class Tab {
         onRightSide = false;
         for (int j = 0; j < list.size(); j++) {
           CNode m = (CNode) list.get(j);
-          if (n.left == m.right) onRightSide = true;
-          if (n.right == m.left) onLeftSide = true;
+          if (n.left == m.right) {
+            onRightSide = true;
+          }
+          if (n.right == m.left) {
+            onLeftSide = true;
+          }
         }
         if (!onLeftSide || !onRightSide) {
           list.remove(n);
@@ -1191,7 +1295,9 @@ public class Tab {
 
   void LL1Error(int cond, Symbol sym) {
     String s = "  LL1 warning in " + curSy.name + ": ";
-    if (sym != null) s += sym.name + " is ";
+    if (sym != null) {
+      s += sym.name + " is ";
+    }
     switch (cond) {
       case 1:
         s += "start of several alternatives";
@@ -1212,7 +1318,9 @@ public class Tab {
   void CheckOverlap(BitSet s1, BitSet s2, int cond) {
     for (int i = 0; i < terminals.size(); i++) {
       Symbol sym = (Symbol) terminals.get(i);
-      if (s1.get(sym.n) && s2.get(sym.n)) LL1Error(cond, sym);
+      if (s1.get(sym.n) && s2.get(sym.n)) {
+        LL1Error(cond, sym);
+      }
     }
   }
 
@@ -1230,18 +1338,23 @@ public class Tab {
           q = q.down;
         }
       } else if (p.typ == Node.opt || p.typ == Node.iter) {
-        if (DelSubGraph(p.sub)) LL1Error(4, null); // e.g. [[...]]
-        else {
+        if (DelSubGraph(p.sub)) {
+          LL1Error(4, null); // e.g. [[...]]
+        } else {
           s1 = Expected0(p.sub, curSy);
           s2 = Expected(p.next, curSy);
           CheckOverlap(s1, s2, 2);
         }
         CheckAlts(p.sub);
       } else if (p.typ == Node.any) {
-        if (Sets.Elements(p.set) == 0) LL1Error(3, null);
+        if (Sets.Elements(p.set) == 0) {
+          LL1Error(3, null);
+        }
         // e.g. {ANY} ANY or [ANY] ANY or ( ANY | ANY )
       }
-      if (p.up) break;
+      if (p.up) {
+        break;
+      }
       p = p.next;
     }
   }
@@ -1264,19 +1377,25 @@ public class Tab {
       switch (p.typ) {
         case Node.alt:
           BitSet expected = new BitSet(terminals.size());
-          for (Node q = p; q != null; q = q.down) expected.or(Expected0(q.sub, curSy));
+          for (Node q = p; q != null; q = q.down) {
+            expected.or(Expected0(q.sub, curSy));
+          }
           BitSet soFar = new BitSet(terminals.size());
           for (Node q = p; q != null; q = q.down) {
             if (q.sub.typ == Node.rslv) {
               BitSet fs = Expected(q.sub.next, curSy);
-              if (Sets.Intersect(fs, soFar))
+              if (Sets.Intersect(fs, soFar)) {
                 ResErr(
                     q.sub,
                     "Warning: Resolver will never be evaluated. "
                         + "Place it at previous conflicting alternative.");
-              if (!Sets.Intersect(fs, expected))
+              }
+              if (!Sets.Intersect(fs, expected)) {
                 ResErr(q.sub, "Warning: Misplaced resolver: no LL(1) conflict.");
-            } else soFar.or(Expected(q.sub, curSy));
+              }
+            } else {
+              soFar.or(Expected(q.sub, curSy));
+            }
             CheckRes(q.sub, true);
           }
           break;
@@ -1285,16 +1404,21 @@ public class Tab {
           if (p.sub.typ == Node.rslv) {
             BitSet fs = First(p.sub.next);
             BitSet fsNext = Expected(p.next, curSy);
-            if (!Sets.Intersect(fs, fsNext))
+            if (!Sets.Intersect(fs, fsNext)) {
               ResErr(p.sub, "Warning: Misplaced resolver: no LL(1) conflict.");
+            }
           }
           CheckRes(p.sub, true);
           break;
         case Node.rslv:
-          if (!rslvAllowed) ResErr(p, "Warning: Misplaced resolver: no alternative.");
+          if (!rslvAllowed) {
+            ResErr(p, "Warning: Misplaced resolver: no alternative.");
+          }
           break;
       }
-      if (p.up) break;
+      if (p.up) {
+        break;
+      }
       p = p.next;
       rslvAllowed = false;
     }
@@ -1331,9 +1455,13 @@ public class Tab {
         MarkReachedNts(p.sym.graph);
       } else if (p.typ == Node.alt || p.typ == Node.iter || p.typ == Node.opt) {
         MarkReachedNts(p.sub);
-        if (p.typ == Node.alt) MarkReachedNts(p.down);
+        if (p.typ == Node.alt) {
+          MarkReachedNts(p.down);
+        }
       }
-      if (p.up) break;
+      if (p.up) {
+        break;
+      }
       p = p.next;
     }
   }
@@ -1357,10 +1485,15 @@ public class Tab {
 
   boolean IsTerm(Node p, BitSet mark) { // true if graph can be derived to terminals
     while (p != null) {
-      if (p.typ == Node.nt && !mark.get(p.sym.n)) return false;
-      if (p.typ == Node.alt && !IsTerm(p.sub, mark) && (p.down == null || !IsTerm(p.down, mark)))
+      if (p.typ == Node.nt && !mark.get(p.sym.n)) {
         return false;
-      if (p.up) break;
+      }
+      if (p.typ == Node.alt && !IsTerm(p.sub, mark) && (p.down == null || !IsTerm(p.down, mark))) {
+        return false;
+      }
+      if (p.up) {
+        break;
+      }
       p = p.next;
     }
     return true;
@@ -1438,7 +1571,9 @@ public class Tab {
         Integer line = (Integer) list.get(j);
         if (col + 5 > 80) {
           trace.WriteLine();
-          for (col = 1; col <= 14; col++) trace.Write(" ");
+          for (col = 1; col <= 14; col++) {
+            trace.Write(" ");
+          }
         }
         trace.Write(line.toString(), 5);
         col += 5;
@@ -1453,8 +1588,9 @@ public class Tab {
     s = s.toUpperCase();
     for (int i = 0; i < s.length(); i++) {
       char ch = s.charAt(i);
-      if ('0' <= ch && ch <= '9') ddt[ch - '0'] = true;
-      else
+      if ('0' <= ch && ch <= '9') {
+        ddt[ch - '0'] = true;
+      } else {
         switch (ch) {
           case 'A':
             ddt[0] = true;
@@ -1483,6 +1619,7 @@ public class Tab {
           default:
             break;
         }
+      }
     }
   }
 
@@ -1490,7 +1627,9 @@ public class Tab {
     String[] option = s.split("=", 2);
     String name = option[0], value = option[1];
     if ("$package".equals(name)) {
-      if (nsName == null) nsName = value;
+      if (nsName == null) {
+        nsName = value;
+      }
     } else if ("$checkEOF".equals(name)) {
       checkEOF = "true".equals(value);
     }

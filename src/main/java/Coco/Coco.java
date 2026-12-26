@@ -52,11 +52,17 @@ public class Coco {
     String srcName = null, nsName = null, frameDir = null, ddtString = null, outDir = null;
     int retVal = 1;
     for (int i = 0; i < arg.length; i++) {
-      if (arg[i].equals("-package") && i < arg.length - 1) nsName = arg[++i].trim();
-      else if (arg[i].equals("-frames") && i < arg.length - 1) frameDir = arg[++i].trim();
-      else if (arg[i].equals("-trace") && i < arg.length - 1) ddtString = arg[++i].trim();
-      else if (arg[i].equals("-o") && i < arg.length - 1) outDir = arg[++i].trim();
-      else srcName = arg[i];
+      if (arg[i].equals("-package") && i < arg.length - 1) {
+        nsName = arg[++i].trim();
+      } else if (arg[i].equals("-frames") && i < arg.length - 1) {
+        frameDir = arg[++i].trim();
+      } else if (arg[i].equals("-trace") && i < arg.length - 1) {
+        ddtString = arg[++i].trim();
+      } else if (arg[i].equals("-o") && i < arg.length - 1) {
+        outDir = arg[++i].trim();
+      } else {
+        srcName = arg[i];
+      }
     }
     if (arg.length > 0 && srcName != null) {
       try {
@@ -75,7 +81,9 @@ public class Coco {
         parser.tab.nsName = nsName;
         parser.tab.frameDir = frameDir;
         parser.tab.outDir = (outDir != null) ? outDir : srcDir;
-        if (ddtString != null) parser.tab.SetDDT(ddtString);
+        if (ddtString != null) {
+          parser.tab.SetDDT(ddtString);
+        }
 
         parser.Parse();
 

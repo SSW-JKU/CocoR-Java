@@ -11,7 +11,9 @@ class CharSetTest {
 
   private static CharSet of(String chars) {
     CharSet s = new CharSet();
-    for (char ch : chars.toCharArray()) s.Set(ch);
+    for (char ch : chars.toCharArray()) {
+      s.Set(ch);
+    }
     return s;
   }
 

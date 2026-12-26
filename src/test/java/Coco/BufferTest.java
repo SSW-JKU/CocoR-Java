@@ -18,7 +18,9 @@ class BufferTest {
   /** Content where the character at every position can be predicted. */
   private static String text(int length) {
     StringBuilder b = new StringBuilder(length);
-    for (int i = 0; i < length; i++) b.append(charAt(i));
+    for (int i = 0; i < length; i++) {
+      b.append(charAt(i));
+    }
     return b.toString();
   }
 

@@ -59,10 +59,14 @@ public class Trace {
     int size = s.length();
     StringBuffer b = new StringBuffer();
     if (w >= 0) {
-      for (int i = 0; i < w - size; i++) b.append(" ");
+      for (int i = 0; i < w - size; i++) {
+        b.append(" ");
+      }
       return (b.toString() + s);
     } else {
-      for (int i = w; i < -size; i++) b.append(" ");
+      for (int i = w; i < -size; i++) {
+        b.append(" ");
+      }
       return (s + b.toString());
     }
   }
