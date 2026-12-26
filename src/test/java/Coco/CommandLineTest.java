@@ -47,8 +47,9 @@ class CommandLineTest {
 
   @BeforeEach
   void writeGrammar() throws IOException {
-    grammar = Files.writeString(
-        dir.resolve("T.atg"), "COMPILER T PRODUCTIONS T = \"t\". END T.").toString();
+    grammar =
+        Files.writeString(dir.resolve("T.atg"), "COMPILER T PRODUCTIONS T = \"t\". END T.")
+            .toString();
   }
 
   @Test
@@ -66,8 +67,8 @@ class CommandLineTest {
   @Test
   void acceptsAllOptions() throws Exception {
     Path out = Files.createDirectory(dir.resolve("out"));
-    Result result = coco(
-        "-package", "a.b", "-frames", FRAMES, "-trace", "S", "-o", out.toString(), grammar);
+    Result result =
+        coco("-package", "a.b", "-frames", FRAMES, "-trace", "S", "-o", out.toString(), grammar);
     assertResult(0, "trace output is in " + dir.resolve("trace.txt"), result);
     assertTrue(Files.readString(out.resolve("Parser.java")).contains("package a.b;"));
     assertTrue(Files.exists(out.resolve("Scanner.java")));

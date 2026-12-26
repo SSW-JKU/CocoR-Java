@@ -22,7 +22,8 @@ class TabTest {
 
   @Test
   void unescape() {
-    assertEquals("a\\'\"\r\n\t\u000b\0\b\f\u0007A\u20acz",
+    assertEquals(
+        "a\\'\"\r\n\t\u000b\0\b\f\u0007A\u20acz",
         tab.Unescape("a\\\\\\'\\\"\\r\\n\\t\\v\\0\\b\\f\\a\\x0041\\u20aCz"));
   }
 

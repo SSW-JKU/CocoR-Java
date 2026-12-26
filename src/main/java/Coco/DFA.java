@@ -29,43 +29,51 @@ Coco/R itself) does not fall under the GNU General Public License.
 
 package Coco;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.Reader;
-import java.io.BufferedReader;
 import java.io.FileReader;
-import java.io.PrintWriter;
-import java.io.BufferedWriter;
 import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.io.Reader;
 import java.util.BitSet;
-import java.util.Map;
-import java.util.List;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  State
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-class State {               // state of finite automaton
-  public int nr;            // state number
-  public Action firstAction;// to first action of this state
-  public Symbol endOf;      // recognized token if state is final
-  public boolean ctx;       // true if state is reached via contextTrans
+class State { // state of finite automaton
+  public int nr; // state number
+  public Action firstAction; // to first action of this state
+  public Symbol endOf; // recognized token if state is final
+  public boolean ctx; // true if state is reached via contextTrans
   public State next;
 
   public void AddAction(Action act) {
     Action lasta = null, a = firstAction;
-    while (a != null && act.typ >= a.typ) {lasta = a; a = a.next;}
+    while (a != null && act.typ >= a.typ) {
+      lasta = a;
+      a = a.next;
+    }
     // collecting classes at the beginning gives better performance
     act.next = a;
-    if (a==firstAction) firstAction = act; else lasta.next = act;
+    if (a == firstAction) firstAction = act;
+    else lasta.next = act;
   }
 
   public void DetachAction(Action act) {
     Action lasta = null, a = firstAction;
-    while (a != null && a != act) {lasta = a; a = a.next;}
+    while (a != null && a != act) {
+      lasta = a;
+      a = a.next;
+    }
     if (a != null)
-      if (a == firstAction) firstAction = a.next; else lasta.next = a.next;
+      if (a == firstAction) firstAction = a.next;
+      else lasta.next = a.next;
   }
 
   public void MeltWith(State s) { // copy actions of s to state
@@ -75,22 +83,23 @@ class State {               // state of finite automaton
       AddAction(a);
     }
   }
-
 }
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Action
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-class Action {      // action of finite automaton
-  public int typ;         // type of action symbol: clas, chr
-  public int sym;         // action symbol
-  public int tc;          // transition code: normalTrans, contextTrans
-  public Target target;   // states reached from this action
+class Action { // action of finite automaton
+  public int typ; // type of action symbol: clas, chr
+  public int sym; // action symbol
+  public int tc; // transition code: normalTrans, contextTrans
+  public Target target; // states reached from this action
   public Action next;
 
   public Action(int typ, int sym, int tc) {
-    this.typ = typ; this.sym = sym; this.tc = tc;
+    this.typ = typ;
+    this.sym = sym;
+    this.tc = tc;
   }
 
   public void AddTarget(Target t) { // add t to the action.targets
@@ -98,10 +107,12 @@ class Action {      // action of finite automaton
     Target p = target;
     while (p != null && t.state.nr >= p.state.nr) {
       if (t.state == p.state) return;
-      last = p; p = p.next;
+      last = p;
+      p = p.next;
     }
     t.next = p;
-    if (p == target) target = t; else last.next = t;
+    if (p == target) target = t;
+    else last.next = t;
   }
 
   public void AddTargets(Action a) { // add copy of a.targets to action.targets
@@ -114,80 +125,86 @@ class Action {      // action of finite automaton
 
   public CharSet Symbols(Tab tab) {
     CharSet s;
-    if (typ == Node.clas)
-      s = tab.CharClassSet(sym).Clone();
+    if (typ == Node.clas) s = tab.CharClassSet(sym).Clone();
     else {
-      s = new CharSet(); s.Set(sym);
+      s = new CharSet();
+      s.Set(sym);
     }
     return s;
   }
 
   public void ShiftWith(CharSet s, Tab tab) {
     if (s.Elements() == 1) {
-      typ = Node.chr; sym = s.First();
+      typ = Node.chr;
+      sym = s.First();
     } else {
       CharClass c = tab.FindCharClass(s);
       if (c == null) c = tab.NewCharClass("#", s); // class with dummy name
-      typ = Node.clas; sym = c.n;
+      typ = Node.clas;
+      sym = c.n;
     }
   }
-
 }
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Target
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-class Target {          // set of states that are reached by an action
-  public State state;   // target state
+class Target { // set of states that are reached by an action
+  public State state; // target state
   public Target next;
 
-  public Target (State s) {
+  public Target(State s) {
     state = s;
   }
 }
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Melted
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-class Melted {          // info about melted states
-  public BitSet set;          // set of old states
-  public State state;         // new state
+class Melted { // info about melted states
+  public BitSet set; // set of old states
+  public State state; // new state
   public Melted next;
 
   public Melted(BitSet set, State state) {
-    this.set = set; this.state = state;
+    this.set = set;
+    this.state = state;
   }
-
 }
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Comment
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-class Comment {         // info about comment syntax
+class Comment { // info about comment syntax
   public String start;
   public String stop;
   public boolean nested;
   public Comment next;
 
   public Comment(String start, String stop, boolean nested) {
-    this.start = start; this.stop = stop; this.nested = nested;
+    this.start = start;
+    this.stop = stop;
+    this.nested = nested;
   }
-
 }
 
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  CharSet
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
 class CharSet {
 
   public static class Range {
     int from, to;
     Range next;
-    Range(int from, int to) { this.from = from; this.to = to; }
+
+    Range(int from, int to) {
+      this.from = from;
+      this.to = to;
+    }
   }
 
   public Range head;
@@ -201,21 +218,26 @@ class CharSet {
 
   public void Set(int i) {
     Range cur = head, prev = null;
-    while (cur != null && i >= cur.from-1) {
+    while (cur != null && i >= cur.from - 1) {
       if (i <= cur.to + 1) { // (cur.from-1) <= i <= (cur.to+1)
         if (i == cur.from - 1) cur.from--;
         else if (i == cur.to + 1) {
           cur.to++;
           Range next = cur.next;
-          if (next != null && cur.to == next.from - 1) { cur.to = next.to; cur.next = next.next; }
+          if (next != null && cur.to == next.from - 1) {
+            cur.to = next.to;
+            cur.next = next.next;
+          }
         }
         return;
       }
-      prev = cur; cur = cur.next;
+      prev = cur;
+      cur = cur.next;
     }
     Range n = new Range(i, i);
     n.next = cur;
-    if (prev == null) head = n; else prev.next = n;
+    if (prev == null) head = n;
+    else prev.next = n;
   }
 
   public CharSet Clone() {
@@ -223,7 +245,8 @@ class CharSet {
     Range prev = null;
     for (Range cur = head; cur != null; cur = cur.next) {
       Range r = new Range(cur.from, cur.to);
-      if (prev == null) s.head = r; else prev.next = r;
+      if (prev == null) s.head = r;
+      else prev.next = r;
       prev = r;
     }
     return s;
@@ -233,7 +256,8 @@ class CharSet {
     Range p = head, q = s.head;
     while (p != null && q != null) {
       if (p.from != q.from || p.to != q.to) return false;
-      p = p.next; q = q.next;
+      p = p.next;
+      q = q.next;
     }
     return p == q;
   }
@@ -250,37 +274,32 @@ class CharSet {
   }
 
   public void Or(CharSet s) {
-    for (Range p = s.head; p != null; p = p.next)
-      for (int i = p.from; i <= p.to; i++) Set(i);
+    for (Range p = s.head; p != null; p = p.next) for (int i = p.from; i <= p.to; i++) Set(i);
   }
 
   public void And(CharSet s) {
     CharSet x = new CharSet();
     for (Range p = head; p != null; p = p.next)
-      for (int i = p.from; i <= p.to; i++)
-        if (s.Get(i)) x.Set(i);
+      for (int i = p.from; i <= p.to; i++) if (s.Get(i)) x.Set(i);
     head = x.head;
   }
 
   public void Subtract(CharSet s) {
     CharSet x = new CharSet();
     for (Range p = head; p != null; p = p.next)
-      for (int i = p.from; i <= p.to; i++)
-        if (!s.Get(i)) x.Set(i);
+      for (int i = p.from; i <= p.to; i++) if (!s.Get(i)) x.Set(i);
     head = x.head;
   }
 
   public boolean Includes(CharSet s) {
     for (Range p = s.head; p != null; p = p.next)
-      for (int i = p.from; i <= p.to; i++)
-        if (!Get(i)) return false;
+      for (int i = p.from; i <= p.to; i++) if (!Get(i)) return false;
     return true;
   }
 
   public boolean Intersects(CharSet s) {
     for (Range p = s.head; p != null; p = p.next)
-      for (int i = p.from; i <= p.to; i++)
-        if (Get(i)) return true;
+      for (int i = p.from; i <= p.to; i++) if (Get(i)) return true;
     return false;
   }
 
@@ -289,10 +308,9 @@ class CharSet {
   }
 }
 
-
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  Generator
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 class Generator {
   private static final int EOF = -1;
 
@@ -323,7 +341,8 @@ class Generator {
     try {
       if (f.exists()) {
         File old = new File(f.getPath() + ".old");
-        old.delete(); f.renameTo(old);
+        old.delete();
+        f.renameTo(old);
       }
       gen = new PrintWriter(new BufferedWriter(new FileWriter(f, false))); /* pdt */
     } catch (Exception e) {
@@ -372,16 +391,19 @@ class Generator {
         int i = 0;
         do {
           if (i == endOfStopString) return; // stop[0..i] found
-          ch = framRead(); i++;
+          ch = framRead();
+          i++;
         } while (ch == stop.charAt(i));
         // stop[0..i-1] found; continue with last read character
         if (generateOutput) gen.print(stop.substring(0, i));
       } else {
-        if (generateOutput) gen.print((char)ch); ch = framRead();
+        if (generateOutput) gen.print((char) ch);
+        ch = framRead();
       }
     }
 
-    if (stop != null) throw new FatalError("Incomplete or corrupt frame file: " + frameFile.getPath());
+    if (stop != null)
+      throw new FatalError("Incomplete or corrupt frame file: " + frameFile.getPath());
   }
 
   private int framRead() {
@@ -393,36 +415,34 @@ class Generator {
   }
 }
 
-
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 //  DFA
-//-----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
 public class DFA {
-  public boolean ignoreCase;    // true if input should be treated case-insensitively
-  public boolean hasCtxMoves;   // DFA has context transitions
+  public boolean ignoreCase; // true if input should be treated case-insensitively
+  public boolean hasCtxMoves; // DFA has context transitions
 
   private int maxStates;
-  private int lastStateNr;      // highest state number
+  private int lastStateNr; // highest state number
   private State firstState;
-  private State lastState;      // last allocated state
-  private int lastSimState;     // last non melted state
-  private Reader fram;          // scanner frame input     /* pdt */
-  private PrintWriter gen;      // generated scanner file  /* pdt */
-  private Symbol curSy;         // current token to be recognized (in FindTrans)
-  private boolean dirtyDFA;     // DFA may become nondeterministic in MatchLiteral
+  private State lastState; // last allocated state
+  private int lastSimState; // last non melted state
+  private Reader fram; // scanner frame input     /* pdt */
+  private PrintWriter gen; // generated scanner file  /* pdt */
+  private Symbol curSy; // current token to be recognized (in FindTrans)
+  private boolean dirtyDFA; // DFA may become nondeterministic in MatchLiteral
 
-  private Tab tab;             // other Coco objects
+  private Tab tab; // other Coco objects
   private Parser parser;
   private Errors errors;
   private Trace trace;
 
-  //---------- Output primitives
+  // ---------- Output primitives
   private String Ch(char ch) {
     if (ch < ' ' || ch >= 127 || ch == '\'' || ch == '\\') {
-      return Integer.toString((int)ch);
-    }
-    else return "'" + ch + "'";
+      return Integer.toString((int) ch);
+    } else return "'" + ch + "'";
   }
 
   private String ChCond(char ch) {
@@ -431,25 +451,32 @@ public class DFA {
 
   private void PutRange(CharSet s) {
     for (CharSet.Range r = s.head; r != null; r = r.next) {
-      if (r.from == r.to) { gen.print("ch == " + Ch((char) r.from)); }
-      else if (r.from == 0) { gen.print("ch <= " + Ch((char) r.to)); }
-      else { gen.print("ch >= " + Ch((char) r.from) + " && ch <= " + Ch((char) r.to)); }
+      if (r.from == r.to) {
+        gen.print("ch == " + Ch((char) r.from));
+      } else if (r.from == 0) {
+        gen.print("ch <= " + Ch((char) r.to));
+      } else {
+        gen.print("ch >= " + Ch((char) r.from) + " && ch <= " + Ch((char) r.to));
+      }
       if (r.next != null) gen.print(" || ");
     }
   }
 
-  //---------- State handling
+  // ---------- State handling
 
   State NewState() {
-    State s = new State(); s.nr = ++lastStateNr;
-    if (firstState == null) firstState = s; else lastState.next = s;
+    State s = new State();
+    s.nr = ++lastStateNr;
+    if (firstState == null) firstState = s;
+    else lastState.next = s;
     lastState = s;
     return s;
   }
 
   void NewTransition(State from, State to, int typ, int sym, int tc) {
     Target t = new Target(to);
-    Action a = new Action(typ, sym, tc); a.target = t;
+    Action a = new Action(typ, sym, tc);
+    a.target = t;
     from.AddAction(a);
     if (typ == Node.clas) curSy.tokenKind = Symbol.classToken;
   }
@@ -463,10 +490,13 @@ public class DFA {
         b = a.next;
         while (b != null)
           if (a.target.state == b.target.state && a.tc == b.tc) {
-            seta = a.Symbols(tab); setb = b.Symbols(tab);
+            seta = a.Symbols(tab);
+            setb = b.Symbols(tab);
             seta.Or(setb);
             a.ShiftWith(seta, tab);
-            c = b; b = b.next; state.DetachAction(c);
+            c = b;
+            b = b.next;
+            state.DetachAction(c);
           } else b = b.next;
       }
     }
@@ -475,8 +505,7 @@ public class DFA {
   void FindUsedStates(State state, BitSet used) {
     if (used.get(state.nr)) return;
     used.set(state.nr);
-    for (Action a = state.firstAction; a != null; a = a.next)
-      FindUsedStates(a.target.state, used);
+    for (Action a = state.firstAction; a != null; a = a.next) FindUsedStates(a.target.state, used);
   }
 
   void DeleteRedundantStates() {
@@ -485,61 +514,72 @@ public class DFA {
     FindUsedStates(firstState, used);
     // combine equal final states
     for (State s1 = firstState.next; s1 != null; s1 = s1.next) // firstState cannot be final
-      if (used.get(s1.nr) && s1.endOf != null && s1.firstAction == null && !s1.ctx)
+    if (used.get(s1.nr) && s1.endOf != null && s1.firstAction == null && !s1.ctx)
         for (State s2 = s1.next; s2 != null; s2 = s2.next)
           if (used.get(s2.nr) && s1.endOf == s2.endOf && s2.firstAction == null & !s2.ctx) {
-            used.set(s2.nr, false); newState[s2.nr] = s1;
+            used.set(s2.nr, false);
+            newState[s2.nr] = s1;
           }
     for (State state = firstState; state != null; state = state.next)
       if (used.get(state.nr))
         for (Action a = state.firstAction; a != null; a = a.next)
-          if (!used.get(a.target.state.nr))
-            a.target.state = newState[a.target.state.nr];
+          if (!used.get(a.target.state.nr)) a.target.state = newState[a.target.state.nr];
     // delete unused states
-    lastState = firstState; lastStateNr = 0; // firstState has number 0
+    lastState = firstState;
+    lastStateNr = 0; // firstState has number 0
     for (State state = firstState.next; state != null; state = state.next)
-      if (used.get(state.nr)) {state.nr = ++lastStateNr; lastState = state;}
-      else lastState.next = state.next;
+      if (used.get(state.nr)) {
+        state.nr = ++lastStateNr;
+        lastState = state;
+      } else lastState.next = state.next;
   }
 
   State TheState(Node p) {
     State state;
-    if (p == null) {state = NewState(); state.endOf = curSy; return state;}
-    else return p.state;
+    if (p == null) {
+      state = NewState();
+      state.endOf = curSy;
+      return state;
+    } else return p.state;
   }
 
   void Step(State from, Node p, BitSet stepped) {
     if (p == null) return;
     stepped.set(p.n);
     switch (p.typ) {
-      case Node.clas: case Node.chr: {
-        NewTransition(from, TheState(p.next), p.typ, p.val, p.code);
-        break;
-      }
-      case Node.alt: {
-        Step(from, p.sub, stepped); Step(from, p.down, stepped);
-        break;
-      }
-      case Node.iter: {
-        if (tab.DelSubGraph(p.sub)) {
-          parser.SemErr("contents of {...} must not be deletable");
-          return;
+      case Node.clas:
+      case Node.chr:
+        {
+          NewTransition(from, TheState(p.next), p.typ, p.val, p.code);
+          break;
         }
-        if (p.next != null && !stepped.get(p.next.n)) Step(from, p.next, stepped);
-        Step(from, p.sub, stepped);
-        if (p.state != from) {
-          Step(p.state, p, new BitSet(tab.nodes.size()));
+      case Node.alt:
+        {
+          Step(from, p.sub, stepped);
+          Step(from, p.down, stepped);
+          break;
         }
-        break;
-      }
-      case Node.opt: {
-        if (p.next != null && !stepped.get(p.next.n)) Step(from, p.next, stepped);
-        Step(from, p.sub, stepped);
-        break;
-      }
+      case Node.iter:
+        {
+          if (tab.DelSubGraph(p.sub)) {
+            parser.SemErr("contents of {...} must not be deletable");
+            return;
+          }
+          if (p.next != null && !stepped.get(p.next.n)) Step(from, p.next, stepped);
+          Step(from, p.sub, stepped);
+          if (p.state != from) {
+            Step(p.state, p, new BitSet(tab.nodes.size()));
+          }
+          break;
+        }
+      case Node.opt:
+        {
+          if (p.next != null && !stepped.get(p.next.n)) Step(from, p.next, stepped);
+          Step(from, p.sub, stepped);
+          break;
+        }
     }
   }
-
 
   // Assigns a state n.state to every node n. There will be a transition from
   // n.state to n.next.state triggered by n.val. All nodes in an alternative
@@ -555,50 +595,64 @@ public class DFA {
     p.state = state;
     if (tab.DelGraph(p)) state.endOf = curSy;
     switch (p.typ) {
-      case Node.clas: case Node.chr: {
-        NumberNodes(p.next, null, false);
-        break;
-      }
-      case Node.opt: {
-        NumberNodes(p.next, null, false);
-        NumberNodes(p.sub, state, true);
-        break;
-      }
-      case Node.iter: {
-        NumberNodes(p.next, state, true);
-        NumberNodes(p.sub, state, true);
-        break;
-      }
-      case Node.alt: {
-        NumberNodes(p.next, null, false);
-        NumberNodes(p.sub, state, true);
-        NumberNodes(p.down, state, renumIter);
-        break;
-      }
+      case Node.clas:
+      case Node.chr:
+        {
+          NumberNodes(p.next, null, false);
+          break;
+        }
+      case Node.opt:
+        {
+          NumberNodes(p.next, null, false);
+          NumberNodes(p.sub, state, true);
+          break;
+        }
+      case Node.iter:
+        {
+          NumberNodes(p.next, state, true);
+          NumberNodes(p.sub, state, true);
+          break;
+        }
+      case Node.alt:
+        {
+          NumberNodes(p.next, null, false);
+          NumberNodes(p.sub, state, true);
+          NumberNodes(p.down, state, renumIter);
+          break;
+        }
     }
   }
 
-  void FindTrans (Node p, boolean start, BitSet marked) {
+  void FindTrans(Node p, boolean start, BitSet marked) {
     if (p == null || marked.get(p.n)) return;
     marked.set(p.n);
-    if (start) Step(p.state, p, new BitSet(tab.nodes.size())); // start of group of equally numbered nodes
+    if (start)
+      Step(p.state, p, new BitSet(tab.nodes.size())); // start of group of equally numbered nodes
     switch (p.typ) {
-      case Node.clas: case Node.chr: {
-        FindTrans(p.next, true, marked);
-        break;
-      }
-      case Node.opt: {
-        FindTrans(p.next, true, marked); FindTrans(p.sub, false, marked);
-        break;
-      }
-      case Node.iter: {
-        FindTrans(p.next, false, marked); FindTrans(p.sub, false, marked);
-        break;
-      }
-      case Node.alt: {
-        FindTrans(p.sub, false, marked); FindTrans(p.down, false, marked);
-        break;
-      }
+      case Node.clas:
+      case Node.chr:
+        {
+          FindTrans(p.next, true, marked);
+          break;
+        }
+      case Node.opt:
+        {
+          FindTrans(p.next, true, marked);
+          FindTrans(p.sub, false, marked);
+          break;
+        }
+      case Node.iter:
+        {
+          FindTrans(p.next, false, marked);
+          FindTrans(p.sub, false, marked);
+          break;
+        }
+      case Node.alt:
+        {
+          FindTrans(p.sub, false, marked);
+          FindTrans(p.down, false, marked);
+          break;
+        }
     }
   }
 
@@ -617,7 +671,7 @@ public class DFA {
 
   // match string against current automaton; store it either as a fixedToken or as a litToken
   public void MatchLiteral(String s, Symbol sym) {
-    s = tab.Unescape(s.substring(1, s.length()-1));
+    s = tab.Unescape(s.substring(1, s.length() - 1));
     int i, len = s.length();
     State state = firstState;
     Action a = null;
@@ -628,7 +682,9 @@ public class DFA {
     }
     // if s was not totally consumed or leads to a non-final state => make new DFA from it
     if (i != len || state.endOf == null) {
-      state = firstState; i = 0; a = null;
+      state = firstState;
+      i = 0;
+      a = null;
       dirtyDFA = true;
     }
     for (; i < len; i++) { // make new DFA for s[i..len-1]
@@ -639,7 +695,8 @@ public class DFA {
     Symbol matchedSym = state.endOf;
     if (state.endOf == null) {
       state.endOf = sym;
-    } else if (matchedSym.tokenKind == Symbol.fixedToken || (a != null && a.tc == Node.contextTrans)) {
+    } else if (matchedSym.tokenKind == Symbol.fixedToken
+        || (a != null && a.tc == Node.contextTrans)) {
       // s matched a token with a fixed definition or a token with an appendix that will be cut off
       parser.SemErr("tokens " + sym.name + " and " + matchedSym.name + " cannot be distinguished");
     } else { // matchedSym == classToken || classLitToken
@@ -649,26 +706,31 @@ public class DFA {
   }
 
   void SplitActions(State state, Action a, Action b) {
-    Action c; CharSet seta, setb, setc;
-    seta = a.Symbols(tab); setb = b.Symbols(tab);
+    Action c;
+    CharSet seta, setb, setc;
+    seta = a.Symbols(tab);
+    setb = b.Symbols(tab);
     if (seta.Equals(setb)) {
       a.AddTargets(b);
       state.DetachAction(b);
     } else if (seta.Includes(setb)) {
-      setc = seta.Clone(); setc.Subtract(setb);
+      setc = seta.Clone();
+      setc.Subtract(setb);
       b.AddTargets(a);
       a.ShiftWith(setc, tab);
     } else if (setb.Includes(seta)) {
-      setc = setb.Clone(); setc.Subtract(seta);
+      setc = setb.Clone();
+      setc.Subtract(seta);
       a.AddTargets(b);
       b.ShiftWith(setc, tab);
     } else {
-      setc = seta.Clone(); setc.And(setb);
+      setc = seta.Clone();
+      setc.And(setb);
       seta.Subtract(setc);
       setb.Subtract(setc);
       a.ShiftWith(seta, tab);
       b.ShiftWith(setb, tab);
-      c = new Action(0, 0, Node.normalTrans);  // typ and sym are set in ShiftWith
+      c = new Action(0, 0, Node.normalTrans); // typ and sym are set in ShiftWith
       c.AddTargets(a);
       c.AddTargets(b);
       c.ShiftWith(setc, tab);
@@ -680,11 +742,17 @@ public class DFA {
     CharSet seta, setb;
     if (a.typ == Node.chr)
       if (b.typ == Node.chr) return a.sym == b.sym;
-      else {setb = tab.CharClassSet(b.sym); return setb.Get(a.sym);}
+      else {
+        setb = tab.CharClassSet(b.sym);
+        return setb.Get(a.sym);
+      }
     else {
       seta = tab.CharClassSet(a.sym);
-      if (b.typ ==Node.chr) return seta.Get(b.sym);
-      else {setb = tab.CharClassSet(b.sym); return seta.Intersects(setb);}
+      if (b.typ == Node.chr) return seta.Get(b.sym);
+      else {
+        setb = tab.CharClassSet(b.sym);
+        return seta.Intersects(setb);
+      }
     }
   }
 
@@ -694,7 +762,10 @@ public class DFA {
       changed = false;
       for (Action a = state.firstAction; a != null; a = a.next)
         for (Action b = a.next; b != null; b = b.next)
-          if (Overlap(a, b)) { SplitActions(state, a, b); changed = true; }
+          if (Overlap(a, b)) {
+            SplitActions(state, a, b);
+            changed = true;
+          }
     } while (changed);
   }
 
@@ -704,17 +775,18 @@ public class DFA {
     Symbol endOf;
     for (Action action = state.firstAction; action != null; action = action.next) {
       if (action.target.next != null) {
-        //action.GetTargetStates(out targets, out endOf, out ctx);
+        // action.GetTargetStates(out targets, out endOf, out ctx);
         Object[] param = new Object[2];
         ctx = GetTargetStates(action, param);
-        targets = (BitSet)param[0];
-        endOf = (Symbol)param[1];
+        targets = (BitSet) param[0];
+        endOf = (Symbol) param[1];
         //
         Melted melt = StateWithSet(targets);
         if (melt == null) {
-          State s = NewState(); s.endOf = endOf; s.ctx = ctx;
-          for (Target targ = action.target; targ != null; targ = targ.next)
-            s.MeltWith(targ.state);
+          State s = NewState();
+          s.endOf = endOf;
+          s.ctx = ctx;
+          for (Target targ = action.target; targ != null; targ = targ.next) s.MeltWith(targ.state);
           MakeUnique(s);
           melt = NewMelted(targets, s);
         }
@@ -735,10 +807,8 @@ public class DFA {
     lastSimState = lastState.nr;
     maxStates = 2 * lastSimState; // heuristic for set size in Melted.set
     FindCtxStates();
-    for (state = firstState; state != null; state = state.next)
-      MakeUnique(state);
-    for (state = firstState; state != null; state = state.next)
-      MeltStates(state);
+    for (state = firstState; state != null; state = state.next) MakeUnique(state);
+    for (state = firstState; state != null; state = state.next) MeltStates(state);
     DeleteRedundantStates();
     CombineShifts();
   }
@@ -753,13 +823,16 @@ public class DFA {
       trace.Write(state.nr + ":", 3);
       if (state.firstAction == null) trace.WriteLine();
       for (Action action = state.firstAction; action != null; action = action.next) {
-        if (first) {trace.Write(" "); first = false;} else trace.Write("                   ");
-        if (action.typ == Node.clas)
-          trace.Write(((CharClass)tab.classes.get(action.sym)).name);
-        else trace.Write(Ch((char)action.sym), 3);
+        if (first) {
+          trace.Write(" ");
+          first = false;
+        } else trace.Write("                   ");
+        if (action.typ == Node.clas) trace.Write(((CharClass) tab.classes.get(action.sym)).name);
+        else trace.Write(Ch((char) action.sym), 3);
         for (Target targ = action.target; targ != null; targ = targ.next)
           trace.Write(Integer.toString(targ.state.nr), 3);
-        if (action.tc == Node.contextTrans) trace.WriteLine(" context"); else trace.WriteLine();
+        if (action.tc == Node.contextTrans) trace.WriteLine(" context");
+        else trace.WriteLine();
       }
     }
     trace.WriteLine();
@@ -767,7 +840,7 @@ public class DFA {
     tab.WriteCharClasses();
   }
 
-  //------------------------ actions ------------------------------
+  // ------------------------ actions ------------------------------
 
   public Action FindAction(State state, char ch) {
     for (Action a = state.firstAction; a != null; a = a.next)
@@ -779,7 +852,7 @@ public class DFA {
     return null;
   }
 
-  //public void GetTargetStates(out BitArray targets, out Symbol endOf, out bool ctx) {
+  // public void GetTargetStates(out BitArray targets, out Symbol endOf, out bool ctx) {
   public boolean GetTargetStates(Action a, Object[] param) {
     // compute the set of target states
     BitSet targets = new BitSet(maxStates);
@@ -790,11 +863,10 @@ public class DFA {
       if (stateNr <= lastSimState) targets.set(stateNr);
       else targets.or(MeltedSet(stateNr));
       if (t.state.endOf != null)
-        if (endOf == null || endOf == t.state.endOf)
-          endOf = t.state.endOf;
+        if (endOf == null || endOf == t.state.endOf) endOf = t.state.endOf;
         else {
-          errors.SemErr("Tokens " + endOf.name + " and " + t.state.endOf.name +
-            " cannot be distinguished");
+          errors.SemErr(
+              "Tokens " + endOf.name + " and " + t.state.endOf.name + " cannot be distinguished");
         }
       if (t.state.ctx) {
         ctx = true;
@@ -814,39 +886,40 @@ public class DFA {
     return ctx;
   }
 
-  //---------------------- melted states --------------------------
+  // ---------------------- melted states --------------------------
 
-  Melted firstMelted;  // head of melted state list
+  Melted firstMelted; // head of melted state list
 
   Melted NewMelted(BitSet set, State state) {
     Melted m = new Melted(set, state);
-    m.next = firstMelted; firstMelted = m;
+    m.next = firstMelted;
+    firstMelted = m;
     return m;
   }
 
   BitSet MeltedSet(int nr) {
     Melted m = firstMelted;
     while (m != null) {
-      if (m.state.nr == nr) return m.set; else m = m.next;
+      if (m.state.nr == nr) return m.set;
+      else m = m.next;
     }
     throw new FatalError("Compiler error in Melted.Set");
   }
 
   Melted StateWithSet(BitSet s) {
-    for (Melted m = firstMelted; m != null; m = m.next)
-      if (Sets.Equals(s, m.set)) return m;
+    for (Melted m = firstMelted; m != null; m = m.next) if (Sets.Equals(s, m.set)) return m;
     return null;
   }
 
-  //------------------------- comments ----------------------------
+  // ------------------------- comments ----------------------------
 
-  public Comment firstComment;  // list of comments
+  public Comment firstComment; // list of comments
 
   String CommentStr(Node p) {
     StringBuffer s = new StringBuffer();
     while (p != null) {
       if (p.typ == Node.chr) {
-        s.append((char)p.val);
+        s.append((char) p.val);
       } else if (p.typ == Node.clas) {
         CharSet set = tab.CharClassSet(p.val);
         if (set.Elements() != 1) parser.SemErr("character set contains more than 1 character");
@@ -863,14 +936,16 @@ public class DFA {
 
   public void NewComment(Node from, Node to, boolean nested) {
     Comment c = new Comment(CommentStr(from), CommentStr(to), nested);
-    c.next = firstComment; firstComment = c;
+    c.next = firstComment;
+    firstComment = c;
   }
 
-  //--------------------- scanner generation ------------------------
+  // --------------------- scanner generation ------------------------
 
   void GenComBody(Comment com) {
     gen.println("\t\t\tfor(;;) {");
-    gen.print  ("\t\t\t\tif (" + ChCond(com.stop.charAt(0)) + ") "); gen.println("{");
+    gen.print("\t\t\t\tif (" + ChCond(com.stop.charAt(0)) + ") ");
+    gen.println("{");
     if (com.stop.length() == 1) {
       gen.println("\t\t\t\t\tlevel--;");
       gen.println("\t\t\t\t\tif (level == 0) { oldEols = line - line0; NextCh(); return true; }");
@@ -884,35 +959,39 @@ public class DFA {
       gen.println("\t\t\t\t\t}");
     }
     if (com.nested) {
-      gen.print  ("\t\t\t\t}"); gen.println(" else if (" + ChCond(com.start.charAt(0)) + ") {");
-      if (com.start.length() == 1)
-        gen.println("\t\t\t\t\tlevel++; NextCh();");
+      gen.print("\t\t\t\t}");
+      gen.println(" else if (" + ChCond(com.start.charAt(0)) + ") {");
+      if (com.start.length() == 1) gen.println("\t\t\t\t\tlevel++; NextCh();");
       else {
         gen.println("\t\t\t\t\tNextCh();");
-        gen.print  ("\t\t\t\t\tif (" + ChCond(com.start.charAt(1)) + ") "); gen.println("{");
+        gen.print("\t\t\t\t\tif (" + ChCond(com.start.charAt(1)) + ") ");
+        gen.println("{");
         gen.println("\t\t\t\t\t\tlevel++; NextCh();");
         gen.println("\t\t\t\t\t}");
       }
     }
-    gen.println(    "\t\t\t\t} else if (ch == Buffer.EOF) return false;");
-    gen.println(    "\t\t\t\telse NextCh();");
-    gen.println(    "\t\t\t}");
+    gen.println("\t\t\t\t} else if (ch == Buffer.EOF) return false;");
+    gen.println("\t\t\t\telse NextCh();");
+    gen.println("\t\t\t}");
   }
 
   void GenComment(Comment com, int i) {
     gen.println();
-    gen.print  ("\tboolean Comment" + i + "() "); gen.println("{");
+    gen.print("\tboolean Comment" + i + "() ");
+    gen.println("{");
     gen.println("\t\tint level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;");
     if (com.start.length() == 1) {
       gen.println("\t\tNextCh();");
       GenComBody(com);
     } else {
       gen.println("\t\tNextCh();");
-      gen.print  ("\t\tif (" + ChCond(com.start.charAt(1)) + ") "); gen.println("{");
+      gen.print("\t\tif (" + ChCond(com.start.charAt(1)) + ") ");
+      gen.println("{");
       gen.println("\t\t\tNextCh();");
       GenComBody(com);
       gen.println("\t\t} else {");
-      gen.println("\t\t\tbuffer.setPos(pos0); NextCh(); line = line0; col = col0; charPos = charPos0;");
+      gen.println(
+          "\t\t\tbuffer.setPos(pos0); NextCh(); line = line0; col = col0; charPos = charPos0;");
       gen.println("\t\t}");
       gen.println("\t\treturn false;");
     }
@@ -921,7 +1000,7 @@ public class DFA {
 
   String SymName(Symbol sym) {
     if (Character.isLetter(sym.name.charAt(0))) { // real name value is stored in Tab.literals
-      //foreach (DictionaryEntry e in Tab.literals)
+      // foreach (DictionaryEntry e in Tab.literals)
       java.util.Iterator iter = tab.literals.entrySet().iterator();
       while (iter.hasNext()) {
         Map.Entry me = (Map.Entry) iter.next();
@@ -931,8 +1010,8 @@ public class DFA {
     return sym.name;
   }
 
-  void GenLiterals () {
-    List[] ts = new List[] { tab.terminals, tab.pragmas };
+  void GenLiterals() {
+    List[] ts = new List[] {tab.terminals, tab.pragmas};
     for (int i = 0; i < ts.length; ++i) {
       Iterator iter = ts[i].iterator();
       while (iter.hasNext()) {
@@ -957,25 +1036,24 @@ public class DFA {
     for (Action action = state.firstAction; action != null; action = action.next) {
       if (action == state.firstAction) gen.print("\t\t\t\t\tif (");
       else gen.print("\t\t\t\t\telse if (");
-      if (action.typ == Node.chr) gen.print(ChCond((char)action.sym));
+      if (action.typ == Node.chr) gen.print(ChCond((char) action.sym));
       else PutRange(tab.CharClassSet(action.sym));
       gen.print(") {");
       if (action.tc == Node.contextTrans) {
-        gen.print("apx++; "); ctxEnd = false;
+        gen.print("apx++; ");
+        ctxEnd = false;
       } else if (state.ctx) {
         gen.print("apx = 0; ");
       }
       gen.println("AddCh(); state = " + action.target.state.nr + "; break;}");
     }
-    if (state.firstAction == null)
-      gen.print("\t\t\t\t\t{");
-    else
-      gen.print("\t\t\t\t\telse {");
+    if (state.firstAction == null) gen.print("\t\t\t\t\t{");
+    else gen.print("\t\t\t\t\telse {");
     if (ctxEnd) { // final context state: cut appendix
       gen.println();
       gen.println("\t\t\t\t\ttlen -= apx;");
       gen.println("\t\t\t\t\tSetScannerBehindT();");
-      gen.print  ("\t\t\t\t\t");
+      gen.print("\t\t\t\t\t");
     }
     if (endOf == null) {
       gen.println("state = 0; break;}");
@@ -997,7 +1075,14 @@ public class DFA {
       } else {
         CharSet s = tab.CharClassSet(action.sym);
         for (CharSet.Range r = s.head; r != null; r = r.next) {
-          gen.println("\t\tfor (int i = " + r.from + "; i <= " + r.to + "; ++i) start.set(i, " + targetState + ");");
+          gen.println(
+              "\t\tfor (int i = "
+                  + r.from
+                  + "; i <= "
+                  + r.to
+                  + "; ++i) start.set(i, "
+                  + targetState
+                  + ");");
         }
       }
     }
@@ -1022,8 +1107,7 @@ public class DFA {
     g.CopyFramePart("-->declarations");
     gen.println("\tstatic final int maxT = " + (tab.terminals.size() - 1) + ";");
     gen.println("\tstatic final int noSym = " + tab.noSym.n + ";");
-    if (ignoreCase)
-      gen.print("\tchar valCh;       // current input character (for token.val)");
+    if (ignoreCase) gen.print("\tchar valCh;       // current input character (for token.val)");
     g.CopyFramePart("-->initialization");
     WriteStartTab();
     GenLiterals();
@@ -1042,47 +1126,57 @@ public class DFA {
     int comIdx = 0;
     while (com != null) {
       GenComment(com, comIdx);
-      com = com.next; comIdx++;
+      com = com.next;
+      comIdx++;
     }
     g.CopyFramePart("-->casing3");
     if (ignoreCase) {
-        gen.println("\t\tval = val.toLowerCase();");
+      gen.println("\t\tval = val.toLowerCase();");
     }
     g.CopyFramePart("-->scan1");
     gen.print("\t\t\t");
-    if (tab.ignored.Elements() > 0) { PutRange(tab.ignored); } else { gen.print("false"); }
+    if (tab.ignored.Elements() > 0) {
+      PutRange(tab.ignored);
+    } else {
+      gen.print("false");
+    }
     g.CopyFramePart("-->scan2");
     if (firstComment != null) {
       gen.print("\t\tif (");
-      com = firstComment; comIdx = 0;
+      com = firstComment;
+      comIdx = 0;
       while (com != null) {
         gen.print(ChCond(com.start.charAt(0)));
         gen.print(" && Comment" + comIdx + "()");
         if (com.next != null) gen.print(" ||");
-        com = com.next; comIdx++;
+        com = com.next;
+        comIdx++;
       }
       gen.print(") return NextToken();");
     }
-    if (hasCtxMoves) { gen.println(); gen.print("\t\tint apx = 0;"); } /* pdt */
+    if (hasCtxMoves) {
+      gen.println();
+      gen.print("\t\tint apx = 0;");
+    } /* pdt */
     g.CopyFramePart("-->scan3");
-    for (State state = firstState.next; state != null; state = state.next)
-      WriteState(state);
+    for (State state = firstState.next; state != null; state = state.next) WriteState(state);
     g.CopyFramePart(null);
     gen.close();
   }
 
-  public DFA (Parser parser) {
+  public DFA(Parser parser) {
     this.parser = parser;
     tab = parser.tab;
     errors = parser.errors;
     trace = parser.trace;
-    firstState = null; lastState = null; lastStateNr = -1;
+    firstState = null;
+    lastState = null;
+    lastStateNr = -1;
     firstState = NewState();
-    firstMelted = null; firstComment = null;
+    firstMelted = null;
+    firstComment = null;
     ignoreCase = false;
     dirtyDFA = false;
     hasCtxMoves = false;
   }
-
 }
-

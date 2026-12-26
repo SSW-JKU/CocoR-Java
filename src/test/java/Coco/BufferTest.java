@@ -107,12 +107,14 @@ class BufferTest {
 
   @Test
   void reportsFailingStream() {
-    Buffer b = new Buffer(new InputStream() {
-      @Override
-      public int read() throws IOException {
-        throw new IOException("broken");
-      }
-    });
+    Buffer b =
+        new Buffer(
+            new InputStream() {
+              @Override
+              public int read() throws IOException {
+                throw new IOException("broken");
+              }
+            });
     assertEquals("broken", assertThrows(FatalError.class, b::Read).getMessage());
   }
 

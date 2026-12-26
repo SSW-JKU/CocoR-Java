@@ -54,11 +54,11 @@ class GrammarDiagnosticsTest {
         arguments("cannot be distinguished", CHARS + "TOKENS a = d. b = d."),
         arguments("cannot be distinguished", CHARS + "TOKENS a = 'x' 'y' ['z']. b = \"xy\"."),
         arguments("semantic action not allowed here", "TOKENS a = 'a'. (. foo(); .)"),
-        arguments("comment delimiters must be 1 or 2 characters long",
-            "COMMENTS FROM \"abc\" TO \"x\""),
+        arguments(
+            "comment delimiters must be 1 or 2 characters long", "COMMENTS FROM \"abc\" TO \"x\""),
         arguments("comment delimiters must not be structured", "COMMENTS FROM ['a'] TO \"x\""),
-        arguments("character set contains more than 1 character",
-            CHARS + "COMMENTS FROM d TO \"x\""));
+        arguments(
+            "character set contains more than 1 character", CHARS + "COMMENTS FROM d TO \"x\""));
   }
 
   @ParameterizedTest(name = "{0}: {1}")
@@ -97,9 +97,10 @@ class GrammarDiagnosticsTest {
         arguments("  A deletable", "T = A num. A = [id]."),
         arguments("  A cannot be reached", "T = num. A = id."),
         arguments("LL1 warning in T: num is start of several alternatives", "T = num | num id."),
-        arguments("LL1 warning in T: num is start & successor of deletable structure",
-            "T = [num] num."),
-        arguments("LL1 warning in T: contents of [...] or {...} must not be deletable",
+        arguments(
+            "LL1 warning in T: num is start & successor of deletable structure", "T = [num] num."),
+        arguments(
+            "LL1 warning in T: contents of [...] or {...} must not be deletable",
             "T = {[num]} id."),
         arguments("LL1 warning in T: an ANY node that matches no symbol", "T = {ANY} ANY."),
         arguments("Misplaced resolver: no LL(1) conflict", "T = IF(a()) num | id."),
@@ -145,13 +146,11 @@ class GrammarDiagnosticsTest {
 
   @Test
   void grammarNameMustMatch() throws IOException {
-    assertError("name does not match grammar name",
-        "COMPILER T PRODUCTIONS T = \"t\". END Other.");
+    assertError("name does not match grammar name", "COMPILER T PRODUCTIONS T = \"t\". END Other.");
   }
 
   @Test
   void syntaxErrorsContainThePosition() throws IOException {
-    assertError("-- line 2 col 9: \".\" expected",
-        "COMPILER T PRODUCTIONS\nT = \"t\" ). END T.");
+    assertError("-- line 2 col 9: \".\" expected", "COMPILER T PRODUCTIONS\nT = \"t\" ). END T.");
   }
 }

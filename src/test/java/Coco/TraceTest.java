@@ -15,7 +15,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class TraceTest {
-  private static final String GRAMMAR = """
+  private static final String GRAMMAR =
+      """
       COMPILER T
       CHARACTERS digit = "0123456789". letter = 'a'..'z'.
       TOKENS
@@ -65,20 +66,23 @@ class TraceTest {
   }
 
   @ParameterizedTest
-  @CsvSource(quoteCharacter = '`', value = {
-      "A, ---------- states ----------",
-      "A, E(num         )",
-      "A, context",
-      "A, digit:    '0'..'9'",
-      "F, First & follow symbols:",
-      "F, first:   num",
-      "G, Graph nodes:",
-      "I, First: node = ",
-      "J, ANY and SYNC sets:",
-      "P, 6 terminals",
-      "S, Symbol Table:",
-      "S, `_let = \"let\".`",
-      "X, Cross reference list:"})
+  @CsvSource(
+      quoteCharacter = '`',
+      value = {
+        "A, ---------- states ----------",
+        "A, E(num         )",
+        "A, context",
+        "A, digit:    '0'..'9'",
+        "F, First & follow symbols:",
+        "F, first:   num",
+        "G, Graph nodes:",
+        "I, First: node = ",
+        "J, ANY and SYNC sets:",
+        "P, 6 terminals",
+        "S, Symbol Table:",
+        "S, `_let = \"let\".`",
+        "X, Cross reference list:"
+      })
   void switchesSelectTheOutput(String option, String expected) throws IOException {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, option, GRAMMAR);
     assertEquals(0, run.errorCount(), run::messages);
@@ -89,7 +93,8 @@ class TraceTest {
   @Test
   void crossReferenceListsDefinitionsAsNegativeLines() throws IOException {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, "X", GRAMMAR);
-    String line = run.traceOutput().lines().filter(l -> l.startsWith("  A ")).findFirst().orElseThrow();
+    String line =
+        run.traceOutput().lines().filter(l -> l.startsWith("  A ")).findFirst().orElseThrow();
     assertEquals(List.of("A", "-10", "9"), List.of(line.trim().split("\\s+")));
   }
 
@@ -104,9 +109,11 @@ class TraceTest {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, "AFGIJPSX", Files.readString(grammar));
     assertEquals(0, run.errorCount());
     // long symbol sets and reference lists are wrapped
-    assertTrue(run.traceOutput().lines()
-        .dropWhile(l -> !l.startsWith("First & follow symbols:"))
-        .takeWhile(l -> !l.startsWith("ANY and SYNC sets:"))
-        .allMatch(l -> l.length() <= 80));
+    assertTrue(
+        run.traceOutput()
+            .lines()
+            .dropWhile(l -> !l.startsWith("First & follow symbols:"))
+            .takeWhile(l -> !l.startsWith("ANY and SYNC sets:"))
+            .allMatch(l -> l.length() <= 80));
   }
 }

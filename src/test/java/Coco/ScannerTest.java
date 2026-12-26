@@ -50,9 +50,11 @@ class ScannerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {
-      "=", ".", "+", "-", "..", "<", "^", ">", ",", "<.", ".>", "[", "]", "|", "(", ")", "{", "}",
-      "(.", ".)"})
+  @ValueSource(
+      strings = {
+        "=", ".", "+", "-", "..", "<", "^", ">", ",", "<.", ".>", "[", "]", "|", "(", ")", "{", "}",
+        "(.", ".)"
+      })
   void operatorsAreDistinctTokens(String operator) {
     Scanner s = scan(operator + " x");
     Token t = s.Scan();
@@ -90,11 +92,12 @@ class ScannerTest {
 
   @ParameterizedTest
   @CsvSource({
-      "/* c */a, 1",
-      "/* /* nested */ */a, 1",
-      "/***/a, 1",
-      "'// line\na', 2",
-      "'/* x\ny */\na', 3"})
+    "/* c */a, 1",
+    "/* /* nested */ */a, 1",
+    "/***/a, 1",
+    "'// line\na', 2",
+    "'/* x\ny */\na', 3"
+  })
   void skipsComments(String source, int line) {
     Token t = scan(source).Scan();
     assertToken(Parser._ident, "a", t);

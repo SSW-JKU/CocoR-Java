@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Runs Coco/R in-process on a grammar, wired up as in {@link Coco#main}, but
- * without exiting the JVM and with the error messages captured.
+ * Runs Coco/R in-process on a grammar, wired up as in {@link Coco#main}, but without exiting the
+ * JVM and with the error messages captured.
  */
 class CocoRun {
   static final Path FRAMES = Path.of("src/main/resources/Coco");
