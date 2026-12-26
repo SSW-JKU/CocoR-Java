@@ -66,6 +66,31 @@ class GeneratorTest {
   }
 
   @Test
+  void lineBreaksOfFramesDoNotMatter() throws IOException {
+    CocoRun expected = run(CocoRun.FRAMES, "a.b");
+    String scanner = expected.scannerSource();
+    String parser = expected.parserSource();
+
+    Path frames = Files.createDirectory(dir.resolve("frames"));
+    for (String name : new String[] {"Scanner.frame", "Parser.frame"}) {
+      String frame = Files.readString(CocoRun.FRAMES.resolve(name));
+      Files.writeString(frames.resolve(name), frame.replace("\n", "\r\n"));
+    }
+    CocoRun run = run(frames, "a.b");
+    assertEquals(scanner.lines().toList(), run.scannerSource().lines().toList());
+    assertEquals(parser.lines().toList(), run.parserSource().lines().toList());
+  }
+
+  @Test
+  void generatedCodeHasNoTabsAndTrailingBlanks() throws IOException {
+    CocoRun run = run(CocoRun.FRAMES, null);
+    for (String source : new String[] {run.scannerSource(), run.parserSource()}) {
+      assertFalse(source.contains("\t"));
+      assertTrue(source.lines().allMatch(line -> line.equals(line.stripTrailing())));
+    }
+  }
+
+  @Test
   void reportsMissingFrames() throws IOException {
     FatalError e = assertThrows(FatalError.class, () -> run(dir, null));
     assertEquals("Cannot find : Parser.frame", e.getMessage());

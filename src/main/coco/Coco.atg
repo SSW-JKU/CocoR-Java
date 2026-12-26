@@ -35,17 +35,17 @@ $package=Coco
 
 COMPILER Coco
 
-	static final int id = 0;
-	static final int str = 1;
-	
-	public Trace trace;         // other Coco objects referenced by this ATG
-	public Tab tab;
-	public DFA dfa;
-	public ParserGen pgen;
+  static final int id = 0;
+  static final int str = 1;
 
-	boolean genScanner;
-	String tokenString;         // used in declarations of literal tokens
-	String noString = "-none-"; // used in declarations of literal tokens
+  public Trace trace;         // other Coco objects referenced by this ATG
+  public Tab tab;
+  public DFA dfa;
+  public ParserGen pgen;
+
+  boolean genScanner;
+  String tokenString;         // used in declarations of literal tokens
+  String noString = "-none-"; // used in declarations of literal tokens
 
 /*-------------------------------------------------------------------------*/
 
@@ -90,7 +90,7 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
     { ANY }                      (. pgen.usingPos = new Position(beg, la.pos, 0); .)
   ]
 
-  "COMPILER"                    (. genScanner = true; 
+  "COMPILER"                    (. genScanner = true;
                                    tab.ignored = new CharSet(); .)
   ident                         (. gramName = t.val;
                                    beg = la.pos;
@@ -264,7 +264,7 @@ TokenDecl<int typ>              (. SymInfo s; Symbol sym; Graph g; .)
 /*------------------------------------------------------------------------------------*/
 
 AttrDecl<Symbol sym>            (. int beg, col; .)
-= 
+=
   '<'                           // attributes denoted by < ... >
   ( ('^' | "out")               (. beg = la.pos; .)
     TypeName                    (. sym.retType = scanner.buffer.getString(beg, la.pos); .)
@@ -482,15 +482,15 @@ Attribs<Node n>                 (. int beg, col; .)
     )
   |                             (. beg = la.pos; col = la.col; .)
     [ ( ANY
-	  | badString               (. semErr("bad string in attributes"); .)
-	  )
+    | badString               (. semErr("bad string in attributes"); .)
+    )
       {  ANY
       | badString               (. semErr("bad string in attributes"); .)
       }
     ] '>'                       (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
   )
 |
-	"<."                          // attributes denoted by <. ... .>
+  "<."                          // attributes denoted by <. ... .>
   ( ('^' | "out")               (. beg = la.pos; .)
     { ANY
     | Bracketed
@@ -504,8 +504,8 @@ Attribs<Node n>                 (. int beg, col; .)
     )
   |                             (. beg = la.pos; col = la.col; .)
     [ ( ANY
-	  | badString               (. semErr("bad string in attributes"); .)
-	  )
+    | badString               (. semErr("bad string in attributes"); .)
+    )
       {  ANY
       | badString               (. semErr("bad string in attributes"); .)
       }

@@ -37,6 +37,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Reader;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Iterator;
 import java.util.List;
@@ -461,6 +462,7 @@ class Generator {
         int i = 0;
         do {
           if (i == endOfStopString) {
+            skipLineBreak();
             return; // stop[0..i] found
           }
           ch = framRead();
@@ -483,6 +485,22 @@ class Generator {
     }
   }
 
+  // the line break after a marker is not part of the generated file
+  private void skipLineBreak() {
+    try {
+      fram.mark(2);
+      int ch = fram.read();
+      if (ch == '\r') {
+        ch = fram.read();
+      }
+      if (ch != '\n') {
+        fram.reset();
+      }
+    } catch (java.io.IOException e) {
+      throw new FatalError("Error reading frame file: " + frameFile.getPath());
+    }
+  }
+
   private int framRead() {
     try {
       return fram.read();
@@ -499,6 +517,8 @@ class Generator {
 public class DFA {
   public boolean ignoreCase; // true if input should be treated case-insensitively
   public boolean hasCtxMoves; // DFA has context transitions
+
+  private static final int MAX_LINE_LENGTH = 100; // in the generated scanner
 
   private int maxStates;
   private int lastStateNr; // highest state number
@@ -528,18 +548,34 @@ public class DFA {
     return ("ch == " + ch(ch));
   }
 
-  private void putRange(CharSet s) {
+  /** The conditions for the ranges of the set, one of which has to hold. */
+  private List<String> rangeConds(CharSet s) {
+    List<String> conds = new ArrayList<>();
     for (CharSet.Range r = s.head; r != null; r = r.next) {
       if (r.from == r.to) {
-        gen.print("ch == " + ch((char) r.from));
+        conds.add("ch == " + ch((char) r.from));
       } else if (r.from == 0) {
-        gen.print("ch <= " + ch((char) r.to));
+        conds.add("ch <= " + ch((char) r.to));
       } else {
-        gen.print("ch >= " + ch((char) r.from) + " && ch <= " + ch((char) r.to));
+        conds.add("ch >= " + ch((char) r.from) + " && ch <= " + ch((char) r.to));
       }
-      if (r.next != null) {
-        gen.print(" || ");
-      }
+    }
+    return conds;
+  }
+
+  /** Prints a statement with a disjunction, and breaks the line if it gets too long. */
+  private void genCond(String indent, String start, List<String> conds, String end) {
+    String line = indent + start + String.join(" || ", conds) + end;
+    if (line.length() > MAX_LINE_LENGTH) {
+      String separator = System.lineSeparator() + indent + "    || ";
+      line = indent + start + String.join(separator, conds) + end;
+    }
+    gen.println(line);
+  }
+
+  private void genLines(String indent, String... lines) {
+    for (String line : lines) {
+      gen.println(line.isEmpty() ? line : indent + line);
     }
   }
 
@@ -1121,61 +1157,74 @@ public class DFA {
 
   // --------------------- scanner generation ------------------------
 
-  void genComBody(Comment com) {
-    gen.println("\t\t\tfor(;;) {");
-    gen.print("\t\t\t\tif (" + chCond(com.stop.charAt(0)) + ") ");
-    gen.println("{");
+  void genComBody(Comment com, String indent) {
+    genLines(indent, "for (; ; ) {", "  if (" + chCond(com.stop.charAt(0)) + ") {");
     if (com.stop.length() == 1) {
-      gen.println("\t\t\t\t\tlevel--;");
-      gen.println("\t\t\t\t\tif (level == 0) { oldEols = line - line0; nextCh(); return true; }");
-      gen.println("\t\t\t\t\tnextCh();");
+      genCommentEnd(indent + "    ");
     } else {
-      gen.println("\t\t\t\t\tnextCh();");
-      gen.println("\t\t\t\t\tif (" + chCond(com.stop.charAt(1)) + ") {");
-      gen.println("\t\t\t\t\t\tlevel--;");
-      gen.println("\t\t\t\t\t\tif (level == 0) { oldEols = line - line0; nextCh(); return true; }");
-      gen.println("\t\t\t\t\t\tnextCh();");
-      gen.println("\t\t\t\t\t}");
+      genLines(indent, "    nextCh();", "    if (" + chCond(com.stop.charAt(1)) + ") {");
+      genCommentEnd(indent + "      ");
+      genLines(indent, "    }");
     }
     if (com.nested) {
-      gen.print("\t\t\t\t}");
-      gen.println(" else if (" + chCond(com.start.charAt(0)) + ") {");
+      genLines(indent, "  } else if (" + chCond(com.start.charAt(0)) + ") {");
       if (com.start.length() == 1) {
-        gen.println("\t\t\t\t\tlevel++; nextCh();");
+        genLines(indent, "    level++;", "    nextCh();");
       } else {
-        gen.println("\t\t\t\t\tnextCh();");
-        gen.print("\t\t\t\t\tif (" + chCond(com.start.charAt(1)) + ") ");
-        gen.println("{");
-        gen.println("\t\t\t\t\t\tlevel++; nextCh();");
-        gen.println("\t\t\t\t\t}");
+        genLines(
+            indent,
+            "    nextCh();",
+            "    if (" + chCond(com.start.charAt(1)) + ") {",
+            "      level++;",
+            "      nextCh();",
+            "    }");
       }
     }
-    gen.println("\t\t\t\t} else if (ch == Buffer.EOF) return false;");
-    gen.println("\t\t\t\telse nextCh();");
-    gen.println("\t\t\t}");
+    genLines(
+        indent,
+        "  } else if (ch == Buffer.EOF) {",
+        "    return false;",
+        "  } else {",
+        "    nextCh();",
+        "  }",
+        "}");
+  }
+
+  private void genCommentEnd(String indent) {
+    genLines(
+        indent,
+        "level--;",
+        "if (level == 0) {",
+        "  oldEols = line - line0;",
+        "  nextCh();",
+        "  return true;",
+        "}",
+        "nextCh();");
   }
 
   void genComment(Comment com, int i) {
-    gen.println();
-    gen.print("\tboolean comment" + i + "() ");
-    gen.println("{");
-    gen.println("\t\tint level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;");
+    genLines(
+        "  ",
+        "boolean comment" + i + "() {",
+        "  int level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;",
+        "  nextCh();");
     if (com.start.length() == 1) {
-      gen.println("\t\tnextCh();");
-      genComBody(com);
+      genComBody(com, "    ");
     } else {
-      gen.println("\t\tnextCh();");
-      gen.print("\t\tif (" + chCond(com.start.charAt(1)) + ") ");
-      gen.println("{");
-      gen.println("\t\t\tnextCh();");
-      genComBody(com);
-      gen.println("\t\t} else {");
-      gen.println(
-          "\t\t\tbuffer.setPos(pos0); nextCh(); line = line0; col = col0; charPos = charPos0;");
-      gen.println("\t\t}");
-      gen.println("\t\treturn false;");
+      genLines("    ", "if (" + chCond(com.start.charAt(1)) + ") {", "  nextCh();");
+      genComBody(com, "      ");
+      genLines(
+          "    ",
+          "} else {",
+          "  buffer.setPos(pos0);",
+          "  nextCh();",
+          "  line = line0;",
+          "  col = col0;",
+          "  charPos = charPos0;",
+          "}",
+          "return false;");
     }
-    gen.println("\t}");
+    genLines("  ", "}", "");
   }
 
   String symName(Symbol sym) {
@@ -1204,58 +1253,55 @@ public class DFA {
             name = name.toLowerCase();
           }
           // sym.name stores literals with quotes, e.g. "\"Literal\"",
-          gen.println("\t\tliterals.put(" + name + ", " + sym.n + ");");
+          gen.println("    literals.put(" + name + ", " + sym.n + ");");
         }
       }
     }
   }
 
   void writeState(State state) {
+    final String indent = "          ";
     Symbol endOf = state.endOf;
-    gen.println("\t\t\t\tcase " + state.nr + ":");
+    gen.println("        case " + state.nr + ":");
     if (endOf != null && state.firstAction != null) {
-      gen.println("\t\t\t\t\trecEnd = pos; recKind = " + endOf.n + ";");
+      genLines(indent, "recEnd = pos;", "recKind = " + endOf.n + ";");
     }
     boolean ctxEnd = state.ctx;
     for (Action action = state.firstAction; action != null; action = action.next) {
-      if (action == state.firstAction) {
-        gen.print("\t\t\t\t\tif (");
-      } else {
-        gen.print("\t\t\t\t\telse if (");
-      }
-      if (action.typ == Node.chr) {
-        gen.print(chCond((char) action.sym));
-      } else {
-        putRange(tab.charClassSet(action.sym));
-      }
-      gen.print(") {");
+      List<String> conds =
+          action.typ == Node.chr
+              ? List.of(chCond((char) action.sym))
+              : rangeConds(tab.charClassSet(action.sym));
+      genCond(indent, action == state.firstAction ? "if (" : "} else if (", conds, ") {");
       if (action.tc == Node.contextTrans) {
-        gen.print("apx++; ");
+        genLines(indent, "  apx++;");
         ctxEnd = false;
       } else if (state.ctx) {
-        gen.print("apx = 0; ");
+        genLines(indent, "  apx = 0;");
       }
-      gen.println("addCh(); state = " + action.target.state.nr + "; break;}");
+      genLines(indent, "  addCh();", "  state = " + action.target.state.nr + ";", "  break;");
     }
     if (state.firstAction == null) {
-      gen.print("\t\t\t\t\t{");
+      genStateEnd(endOf, ctxEnd, indent);
     } else {
-      gen.print("\t\t\t\t\telse {");
+      genLines(indent, "} else {");
+      genStateEnd(endOf, ctxEnd, indent + "  ");
+      genLines(indent, "}");
     }
+  }
+
+  private void genStateEnd(Symbol endOf, boolean ctxEnd, String indent) {
     if (ctxEnd) { // final context state: cut appendix
-      gen.println();
-      gen.println("\t\t\t\t\ttlen -= apx;");
-      gen.println("\t\t\t\t\tsetScannerBehindT();");
-      gen.print("\t\t\t\t\t");
+      genLines(indent, "tlen -= apx;", "setScannerBehindT();");
     }
     if (endOf == null) {
-      gen.println("state = 0; break;}");
+      genLines(indent, "state = 0;", "break;");
     } else {
-      gen.print("t.kind = " + endOf.n + "; ");
+      genLines(indent, "t.kind = " + endOf.n + ";");
       if (endOf.tokenKind == Symbol.classLitToken) {
-        gen.println("t.val = new String(tval, 0, tlen); checkLiteral(); return t;}");
+        genLines(indent, "t.val = new String(tval, 0, tlen);", "checkLiteral();", "return t;");
       } else {
-        gen.println("break loop;}");
+        genLines(indent, "break loop;");
       }
     }
   }
@@ -1264,22 +1310,19 @@ public class DFA {
     for (Action action = firstState.firstAction; action != null; action = action.next) {
       int targetState = action.target.state.nr;
       if (action.typ == Node.chr) {
-        gen.println("\t\tstart.set(" + action.sym + ", " + targetState + "); ");
+        gen.println("    start.set(" + action.sym + ", " + targetState + ");");
       } else {
         CharSet s = tab.charClassSet(action.sym);
         for (CharSet.Range r = s.head; r != null; r = r.next) {
-          gen.println(
-              "\t\tfor (int i = "
-                  + r.from
-                  + "; i <= "
-                  + r.to
-                  + "; ++i) start.set(i, "
-                  + targetState
-                  + ");");
+          genLines(
+              "    ",
+              "for (int i = " + r.from + "; i <= " + r.to + "; ++i) {",
+              "  start.set(i, " + targetState + ");",
+              "}");
         }
       }
     }
-    gen.println("\t\tstart.set(Buffer.EOF, -1);");
+    gen.println("    start.set(Buffer.EOF, -1);");
   }
 
   public void writeScanner() {
@@ -1298,28 +1341,31 @@ public class DFA {
       gen.print("package ");
       gen.print(tab.nsName);
       gen.println(";");
+      gen.println();
     }
     g.copyFramePart("-->declarations");
-    gen.println("\tstatic final int maxT = " + (tab.terminals.size() - 1) + ";");
-    gen.println("\tstatic final int noSym = " + tab.noSym.n + ";");
+    gen.println("  static final int maxT = " + (tab.terminals.size() - 1) + ";");
+    gen.println("  static final int noSym = " + tab.noSym.n + ";");
     if (ignoreCase) {
-      gen.print("\tchar valCh;       // current input character (for token.val)");
+      gen.println("  char valCh; // current input character (for token.val)");
     }
     g.copyFramePart("-->initialization");
     writeStartTab();
     genLiterals();
     g.copyFramePart("-->casing");
     if (ignoreCase) {
-      gen.println("\t\tif (ch != Buffer.EOF) {");
-      gen.println("\t\t\tvalCh = (char) ch;");
-      gen.println("\t\t\tch = Character.toLowerCase(ch);");
-      gen.println("\t\t}");
+      genLines(
+          "    ",
+          "if (ch != Buffer.EOF) {",
+          "  valCh = (char) ch;",
+          "  ch = Character.toLowerCase(ch);",
+          "}");
     }
     g.copyFramePart("-->casing2");
     if (ignoreCase) {
-      gen.println("\t\t\ttval[tlen++] = valCh; ");
+      gen.println("      tval[tlen++] = valCh;");
     } else {
-      gen.println("\t\t\ttval[tlen++] = (char)ch; ");
+      gen.println("      tval[tlen++] = (char) ch;");
     }
     g.copyFramePart("-->comments");
     Comment com = firstComment;
@@ -1331,34 +1377,25 @@ public class DFA {
     }
     g.copyFramePart("-->casing3");
     if (ignoreCase) {
-      gen.println("\t\tval = val.toLowerCase();");
+      gen.println("    val = val.toLowerCase();");
     }
     g.copyFramePart("-->scan1");
-    gen.print("\t\t\t");
     if (tab.ignored.elements() > 0) {
-      putRange(tab.ignored);
+      gen.print(String.join(" || ", rangeConds(tab.ignored)));
     } else {
       gen.print("false");
     }
     g.copyFramePart("-->scan2");
     if (firstComment != null) {
-      gen.print("\t\tif (");
-      com = firstComment;
-      comIdx = 0;
-      while (com != null) {
-        gen.print(chCond(com.start.charAt(0)));
-        gen.print(" && comment" + comIdx + "()");
-        if (com.next != null) {
-          gen.print(" ||");
-        }
-        com = com.next;
-        comIdx++;
+      List<String> conds = new ArrayList<>();
+      for (com = firstComment; com != null; com = com.next) {
+        conds.add(chCond(com.start.charAt(0)) + " && comment" + conds.size() + "()");
       }
-      gen.print(") return nextToken();");
+      genCond("    ", "if (", conds, ") {");
+      genLines("    ", "  return nextToken();", "}");
     }
     if (hasCtxMoves) {
-      gen.println();
-      gen.print("\t\tint apx = 0;");
+      gen.println("    int apx = 0;");
     } /* pdt */
     g.copyFramePart("-->scan3");
     for (State state = firstState.next; state != null; state = state.next) {

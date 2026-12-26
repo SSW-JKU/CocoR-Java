@@ -24,7 +24,10 @@ violates the rules in `config/checkstyle.xml`. To format the code, run:
 mvn spotless:apply
 ```
 
-The generated files `Scanner.java` and `Parser.java` are excluded from both.
+Checkstyle ignores the generated files `Scanner.java` and `Parser.java`. Spotless
+only ignores `Parser.java`, since it contains the semantic actions of `Coco.atg`
+as they are written there. If Spotless complains about `Scanner.java`, change
+`Scanner.frame` or `DFA.java` instead, and regenerate it as described below.
 
 ## Command line
 

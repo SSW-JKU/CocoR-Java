@@ -33,9 +33,9 @@ class GrammarSyntaxTest {
         CocoRun.on(
             dir, "COMPILER T PRODUCTIONS T = A" + use + ". A" + declaration + " = \"a\". END T.");
     assertEquals("", run.messages());
-    String parser = run.parserSource().replaceAll(" +", " ");
-    assertTrue(parser.contains("\t" + method), parser);
-    assertTrue(parser.contains("\t" + call + ";"), parser);
+    String parser = run.parserSource();
+    assertTrue(parser.contains("\n  " + method), parser);
+    assertTrue(parser.contains("\n    " + call + ";"), parser);
   }
 
   @ParameterizedTest(name = "{1}: {0}")

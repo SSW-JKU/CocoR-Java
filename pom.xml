@@ -137,8 +137,7 @@
         <configuration>
           <java>
             <excludes>
-              <!-- generated from Coco.atg -->
-              <exclude>src/main/java/Coco/Scanner.java</exclude>
+              <!-- contains the semantic actions of Coco.atg as they are written there -->
               <exclude>src/main/java/Coco/Parser.java</exclude>
             </excludes>
             <googleJavaFormat>
