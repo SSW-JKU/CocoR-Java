@@ -42,7 +42,7 @@ class Position { // position of source code stretch (e.g. semantic action, resol
   public final int end; // end of stretch
   public final int col; // column number of start position
 
-  public Position(int beg, int end, int col) {
+  Position(int beg, int end, int col) {
     this.beg = beg;
     this.end = end;
     this.col = col;
@@ -84,7 +84,7 @@ class Symbol {
   public String retType; // AH - nt: Type of output attribute (or null)
   public String retVar; // AH - nt: Name of output attribute (or null)
 
-  public Symbol(int typ, String name, int line) {
+  Symbol(int typ, String name, int line) {
     this.typ = typ;
     this.name = name;
     this.line = line;
@@ -134,7 +134,7 @@ class Node {
   // (only used in DFA.ConvertToStates)
   public String retVar; // AH 20040206 - nt: name of output attribute (or null)
 
-  public Node(int typ, Symbol sym, int line) {
+  Node(int typ, Symbol sym, int line) {
     this.typ = typ;
     this.sym = sym;
     this.line = line;
@@ -149,14 +149,14 @@ class Graph {
   public Node l; // left end of graph = head
   public Node r; // right end of graph = list of nodes to be linked to successor graph
 
-  public Graph() {}
+  Graph() {}
 
-  public Graph(Node left, Node right) {
+  Graph(Node left, Node right) {
     l = left;
     r = right;
   }
 
-  public Graph(Node p) {
+  Graph(Node p) {
     l = p;
     r = p;
   }
@@ -196,7 +196,7 @@ class CharClass {
   public String name; // class name
   public CharSet set; // set representing the class
 
-  public CharClass(String name, CharSet s) {
+  CharClass(String name, CharSet s) {
     this.name = name;
     this.set = s;
   }
@@ -1227,7 +1227,7 @@ public class Tab {
   class CNode { // node of list for finding circular productions
     public Symbol left, right;
 
-    public CNode(Symbol l, Symbol r) {
+    CNode(Symbol l, Symbol r) {
       left = l;
       right = r;
     }

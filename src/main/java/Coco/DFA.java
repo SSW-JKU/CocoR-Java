@@ -103,7 +103,7 @@ class Action { // action of finite automaton
   public Target target; // states reached from this action
   public Action next;
 
-  public Action(int typ, int sym, int tc) {
+  Action(int typ, int sym, int tc) {
     this.typ = typ;
     this.sym = sym;
     this.tc = tc;
@@ -171,7 +171,7 @@ class Target { // set of states that are reached by an action
   public State state; // target state
   public Target next;
 
-  public Target(State s) {
+  Target(State s) {
     state = s;
   }
 }
@@ -185,7 +185,7 @@ class Melted { // info about melted states
   public State state; // new state
   public Melted next;
 
-  public Melted(BitSet set, State state) {
+  Melted(BitSet set, State state) {
     this.set = set;
     this.state = state;
   }
@@ -201,7 +201,7 @@ class Comment { // info about comment syntax
   public boolean nested;
   public Comment next;
 
-  public Comment(String start, String stop, boolean nested) {
+  Comment(String start, String stop, boolean nested) {
     this.start = start;
     this.stop = stop;
     this.nested = nested;
@@ -377,7 +377,7 @@ class Generator {
   private final Tab tab;
   private File frameFile;
 
-  public Generator(Tab tab) {
+  Generator(Tab tab) {
     this.tab = tab;
   }
 
