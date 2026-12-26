@@ -40,7 +40,6 @@ public class ParserGen {
 
   static final int maxTerm = 3; // sets of size < maxTerm are enumerated
   private static final int MAX_LINE_LENGTH = 100; // in the generated parser
-  private static final int SET_COLUMNS = 23; // elements per line in sets that do not fit in one
   static final char CR = '\r';
   static final char LF = '\n';
   static final int EOF = -1;
@@ -456,26 +455,40 @@ public class ParserGen {
   void initSets() {
     for (int i = 0; i < symSet.size(); i++) {
       BitSet s = symSet.get(i);
-      List<String> row = new ArrayList<>();
+      List<String> included = new ArrayList<>();
+      List<String> excluded = new ArrayList<>();
       for (Symbol sym : tab.terminals) {
-        row.add(s.get(sym.n) ? "_T" : "_x");
+        (s.get(sym.n) ? included : excluded).add(sym.kind());
       }
-      row.add("_x");
-
-      String end = i == symSet.size() - 1 ? "}" : "},";
-      String line = "{" + String.join(", ", row) + end;
-      if (line.length() <= MAX_LINE_LENGTH - 4) {
-        genLine(2, line);
+      String end = i == symSet.size() - 1 ? "));" : "),";
+      genLine(5, "// " + i);
+      if (included.size() <= excluded.size()) {
+        genList(5, "TokenKind.setOf(", included, end);
       } else {
-        genLine(2, "{");
-        for (int k = 0; k < row.size(); k += SET_COLUMNS) {
-          int last = Math.min(k + SET_COLUMNS, row.size());
-          String elements = String.join(", ", row.subList(k, last));
-          genLine(3, last < row.size() ? elements + "," : elements);
-        }
-        genLine(2, end);
+        genList(5, "TokenKind.allExcept(", excluded, end);
       }
     }
+  }
+
+  // Generate start elements end, and put as many elements as possible into each line
+  private void genList(int indent, String start, List<String> elements, String end) {
+    String line = start + String.join(", ", elements) + end;
+    if (2 * indent + line.length() <= MAX_LINE_LENGTH) {
+      genLine(indent, line);
+      return;
+    }
+    genLine(indent, start);
+    StringBuilder row = new StringBuilder();
+    for (int i = 0; i < elements.size(); i++) {
+      String element = elements.get(i) + (i == elements.size() - 1 ? end : ",");
+      if (!row.isEmpty()
+          && 2 * (indent + 2) + row.length() + 1 + element.length() > MAX_LINE_LENGTH) {
+        genLine(indent + 2, row.toString());
+        row.setLength(0);
+      }
+      row.append(row.isEmpty() ? "" : " ").append(element);
+    }
+    genLine(indent + 2, row.toString());
   }
 
   public void writeParser() {

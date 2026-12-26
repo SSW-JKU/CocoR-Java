@@ -28,8 +28,6 @@ Coco/R itself) does not fall under the GNU General Public License.
 package Coco;
 
 public class Parser {
-  static final boolean _T = true;
-  static final boolean _x = false;
   static final int minErrDist = 2;
 
   public Token t; // last recognized token
@@ -99,7 +97,7 @@ public class Parser {
   }
 
   boolean startOf(int s) {
-    return set[s][la.kind.ordinal()];
+    return sets.get(s).contains(la.kind);
   }
 
   void expectWeak(TokenKind kind, int follow) {
@@ -941,132 +939,118 @@ public class Parser {
     scanner.buffer.close();
   }
 
-  private static final boolean[][] set = {
-    {
-      _T, _T, _x, _T, _x, _T, _x, _x, _x, _x, _T, _T, _x, _x, _x, _T, _T, _T, _x, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _x, _x, _x, _x, _x, _T, _T, _T, _x, _x, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _T, _T, _x, _T, _x, _T, _x, _x, _x, _x, _T, _T, _x, _x, _x, _T, _T, _T, _T, _x, _x, _x, _x,
-      _T, _x, _x, _x, _x, _x, _x, _x, _T, _x, _T, _T, _T, _x, _T, _x, _T, _T, _x, _T, _x, _x, _x
-    },
-    {
-      _T, _T, _x, _T, _x, _T, _x, _x, _x, _x, _T, _T, _x, _x, _x, _T, _T, _T, _x, _T, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x
-    },
-    {
-      _T, _T, _x, _T, _x, _T, _x, _x, _x, _x, _T, _T, _x, _x, _x, _T, _T, _T, _x, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _T, _x, _T, _x, _T, _x, _x, _x, _x, _T, _T, _x, _x, _x, _T, _T, _x, _x, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _T, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x, _x
-    },
-    {
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _T, _T, _T, _T, _x, _T, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _x, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _x, _x, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _x, _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x, _x, _T, _x
-    },
-    {
-      _x, _T, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _x,
-      _T, _x, _x, _x, _x, _x, _x, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x
-    },
-    {
-      _x, _T, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x,
-      _T, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _T, _T, _x, _T, _x, _T, _T, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _T, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x,
-      _T, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _T, _T, _x, _T, _x, _T, _x, _x, _T, _x, _x, _x
-    },
-    {
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _x, _x, _x, _x,
-      _x, _x, _x, _x, _x, _x, _x, _x, _x, _T, _T, _x, _x, _T, _x, _T, _x, _x, _x, _x, _x, _x, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _x, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _x, _x, _T, _T, _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _x, _x, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _x, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _x, _T, _x, _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _x, _x, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    },
-    {
-      _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T,
-      _T, _T, _T, _T, _T, _T, _T, _T, _T, _x, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _T, _x
-    }
-  };
+  // the sets of token kinds, startOf and the other methods refer to them by their index
+  private static final java.util.List<java.util.Set<TokenKind>> sets =
+      java.util.List.of(
+          // 0
+          TokenKind.setOf(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.PRAGMAS,
+              TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS, TokenKind.EQUAL,
+              TokenKind.LEFT_PAREN_DOT),
+          // 1
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.COMPILER),
+          // 2
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.IGNORECASE, TokenKind.CHARACTERS, TokenKind.TOKENS,
+              TokenKind.PRAGMAS, TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS),
+          // 3
+          TokenKind.setOf(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.PRAGMAS,
+              TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS, TokenKind.EQUAL,
+              TokenKind.DOT, TokenKind.ANY, TokenKind.LEFT_BRACKET, TokenKind.PIPE, TokenKind.WEAK,
+              TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACE, TokenKind.SYNC, TokenKind.IF,
+              TokenKind.LEFT_PAREN_DOT),
+          // 4
+          TokenKind.setOf(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.PRAGMAS,
+              TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS, TokenKind.EQUAL,
+              TokenKind.END, TokenKind.LEFT_PAREN_DOT),
+          // 5
+          TokenKind.setOf(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.PRAGMAS,
+              TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS, TokenKind.EQUAL,
+              TokenKind.LEFT_PAREN_DOT),
+          // 6
+          TokenKind.setOf(
+              TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.PRAGMAS,
+              TokenKind.COMMENTS, TokenKind.IGNORE, TokenKind.PRODUCTIONS,
+              TokenKind.LEFT_PAREN_DOT),
+          // 7
+          TokenKind.setOf(
+              TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.LEFT_BRACKET,
+              TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACE),
+          // 8
+          TokenKind.setOf(
+              TokenKind.COMMENTS, TokenKind.TO, TokenKind.NESTED, TokenKind.IGNORE,
+              TokenKind.PRODUCTIONS, TokenKind.DOT, TokenKind.RIGHT_BRACKET, TokenKind.RIGHT_PAREN,
+              TokenKind.RIGHT_BRACE),
+          // 9
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.GREATER),
+          // 10
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.CARET, TokenKind.OUT),
+          // 11
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.CARET, TokenKind.OUT, TokenKind.GREATER),
+          // 12
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.DOT_GREATER),
+          // 13
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.CARET, TokenKind.OUT, TokenKind.DOT_GREATER),
+          // 14
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.DOT_RIGHT_PAREN),
+          // 15
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.LEFT_PAREN_DOT,
+              TokenKind.DOT_RIGHT_PAREN),
+          // 16
+          TokenKind.setOf(
+              TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.DOT, TokenKind.ANY,
+              TokenKind.LEFT_BRACKET, TokenKind.RIGHT_BRACKET, TokenKind.PIPE, TokenKind.WEAK,
+              TokenKind.LEFT_PAREN, TokenKind.RIGHT_PAREN, TokenKind.LEFT_BRACE,
+              TokenKind.RIGHT_BRACE, TokenKind.SYNC, TokenKind.IF, TokenKind.LEFT_PAREN_DOT),
+          // 17
+          TokenKind.setOf(
+              TokenKind.DOT, TokenKind.RIGHT_BRACKET, TokenKind.RIGHT_PAREN, TokenKind.RIGHT_BRACE),
+          // 18
+          TokenKind.setOf(
+              TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.ANY,
+              TokenKind.LEFT_BRACKET, TokenKind.WEAK, TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACE,
+              TokenKind.SYNC, TokenKind.IF, TokenKind.LEFT_PAREN_DOT),
+          // 19
+          TokenKind.setOf(
+              TokenKind.IDENT, TokenKind.STRING, TokenKind.CHAR, TokenKind.ANY,
+              TokenKind.LEFT_BRACKET, TokenKind.WEAK, TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACE,
+              TokenKind.SYNC, TokenKind.LEFT_PAREN_DOT),
+          // 20
+          TokenKind.setOf(
+              TokenKind.DOT, TokenKind.RIGHT_BRACKET, TokenKind.PIPE, TokenKind.RIGHT_PAREN,
+              TokenKind.RIGHT_BRACE),
+          // 21
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.GREATER, TokenKind.COMMA),
+          // 22
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.GREATER, TokenKind.COMMA,
+              TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
+          // 23
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.GREATER),
+          // 24
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.CARET, TokenKind.OUT,
+              TokenKind.GREATER),
+          // 25
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.COMMA, TokenKind.DOT_GREATER),
+          // 26
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.COMMA, TokenKind.DOT_GREATER,
+              TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
+          // 27
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.DOT_GREATER),
+          // 28
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.CARET, TokenKind.OUT,
+              TokenKind.DOT_GREATER),
+          // 29
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.RIGHT_PAREN),
+          // 30
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.RIGHT_BRACKET));
 } // end Parser
 
 // The kinds of tokens: first the terminals, then NO_SYM for invalid input, then the pragmas.
@@ -1122,6 +1106,20 @@ enum TokenKind {
 
   boolean isPragma() {
     return compareTo(NO_SYM) > 0;
+  }
+
+  static java.util.Set<TokenKind> setOf(TokenKind... kinds) {
+    java.util.Set<TokenKind> set = java.util.EnumSet.noneOf(TokenKind.class);
+    java.util.Collections.addAll(set, kinds);
+    return set;
+  }
+
+  /** All terminals except for the given ones. */
+  static java.util.Set<TokenKind> allExcept(TokenKind... kinds) {
+    java.util.Set<TokenKind> set = java.util.EnumSet.allOf(TokenKind.class);
+    set.removeIf(TokenKind::isPragma);
+    set.removeAll(java.util.List.of(kinds));
+    return set;
   }
 }
 

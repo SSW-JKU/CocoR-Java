@@ -27,8 +27,6 @@ Coco/R itself) does not fall under the GNU General Public License.
 ------------------------------------------------------------------------*/
 -->begin
 public class Parser {
-  static final boolean _T = true;
-  static final boolean _x = false;
   static final int minErrDist = 2;
 
   public Token t; // last recognized token
@@ -80,7 +78,7 @@ public class Parser {
   }
 
   boolean startOf(int s) {
-    return set[s][la.kind.ordinal()];
+    return sets.get(s).contains(la.kind);
   }
 
   void expectWeak(TokenKind kind, int follow) {
@@ -119,9 +117,10 @@ public class Parser {
     scanner.buffer.close();
   }
 
-  private static final boolean[][] set = {
+  // the sets of token kinds, startOf and the other methods refer to them by their index
+  private static final java.util.List<java.util.Set<TokenKind>> sets =
+      java.util.List.of(
 -->initialization
-  };
 } // end Parser
 
 // The kinds of tokens: first the terminals, then NO_SYM for invalid input, then the pragmas.
@@ -131,6 +130,20 @@ enum TokenKind {
 
   boolean isPragma() {
     return compareTo(NO_SYM) > 0;
+  }
+
+  static java.util.Set<TokenKind> setOf(TokenKind... kinds) {
+    java.util.Set<TokenKind> set = java.util.EnumSet.noneOf(TokenKind.class);
+    java.util.Collections.addAll(set, kinds);
+    return set;
+  }
+
+  /** All terminals except for the given ones. */
+  static java.util.Set<TokenKind> allExcept(TokenKind... kinds) {
+    java.util.Set<TokenKind> set = java.util.EnumSet.allOf(TokenKind.class);
+    set.removeIf(TokenKind::isPragma);
+    set.removeAll(java.util.List.of(kinds));
+    return set;
   }
 }
 
