@@ -31,12 +31,12 @@ package Coco;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.Reader;                /* pdt */
-import java.io.BufferedReader;        /* pdt */
-import java.io.FileReader;            /* pdt */
-import java.io.PrintWriter;           /* pdt */
-import java.io.BufferedWriter;        /* pdt */
-import java.io.FileWriter;            /* pdt */
+import java.io.Reader;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.PrintWriter;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
 import java.util.BitSet;
 import java.util.Map;
 import java.util.List;
@@ -207,7 +207,7 @@ class CharSet {
         else if (i == cur.to + 1) {
           cur.to++;
           Range next = cur.next;
-          if (next != null && cur.to == next.from - 1) { cur.to = next.to; cur.next = next.next; };
+          if (next != null && cur.to == next.from - 1) { cur.to = next.to; cur.next = next.next; }
         }
         return;
       }

@@ -29,9 +29,9 @@ Coco/R itself) does not fall under the GNU General Public License.
 
 package Coco;
 
-import java.io.PrintWriter;     /* pdt */
-import java.io.BufferedWriter;  /* pdt */
-import java.io.FileWriter;      /* pdt */
+import java.io.PrintWriter;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.File;
 
