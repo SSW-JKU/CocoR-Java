@@ -6,7 +6,7 @@ http://ssw.jku.at/coco/
 
 ## Building
 
-Building requires JDK 17 or later and Maven:
+Building requires JDK 21 or later and Maven:
 
 ```sh
 mvn install
