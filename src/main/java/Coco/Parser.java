@@ -45,6 +45,42 @@ public class Parser {
   boolean genScanner;
   String tokenString;         // used in declarations of literal tokens
   String noString = "-none-"; // used in declarations of literal tokens
+  Symbol production;          // nonterminal whose production is being parsed
+
+  // Does la start a declaration of an output variable, such as in <out int n>?
+  boolean isOutDeclaration() {
+    scanner.resetPeek();
+    Token x = skipTypeName(la);
+    boolean isDeclaration = false;
+    if (x != null && x.kind == TokenKind.IDENT) {
+      x = scanner.peek();
+      isDeclaration = x.kind == TokenKind.GREATER || x.kind == TokenKind.DOT_GREATER
+        || x.kind == TokenKind.COMMA;
+    }
+    scanner.resetPeek();
+    return isDeclaration;
+  }
+
+  // Peeks over the TypeName starting with x, returns the token after it, or null if x starts none
+  Token skipTypeName(Token x) {
+    if (x.kind != TokenKind.IDENT) return null;
+    x = scanner.peek();
+    while (true) {
+      if (x.kind == TokenKind.DOT) {
+        if (scanner.peek().kind != TokenKind.IDENT) return null;
+      } else if (x.kind == TokenKind.LEFT_BRACKET) {
+        if (scanner.peek().kind != TokenKind.RIGHT_BRACKET) return null;
+      } else if (x.kind == TokenKind.LESS) {
+        do {
+          x = skipTypeName(scanner.peek());
+        } while (x != null && x.kind == TokenKind.COMMA);
+        if (x == null || x.kind != TokenKind.GREATER) return null;
+      } else {
+        return x;
+      }
+      x = scanner.peek();
+    }
+  }
 
 /*-------------------------------------------------------------------------*/
 
@@ -209,6 +245,7 @@ public class Parser {
       sym.attrPos = null;
       boolean noRet = sym.retVar==null;
       sym.retVar = null;
+      production = sym;
       if (la.kind == TokenKind.LESS || la.kind == TokenKind.LESS_DOT) {
         AttrDecl(sym);
       }
@@ -709,25 +746,33 @@ public class Parser {
         } else {
           get();
         }
-        beg = la.pos;
-        while (startOf(21)) {
-          if (startOf(22)) {
-            get();
-          } else if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
-            Bracketed();
-          } else {
-            get();
-            semErr("bad string in attributes");
+        if (isOutDeclaration()) {
+          OutDeclaration(n);
+        } else if (startOf(21)) {
+          beg = la.pos;
+          while (startOf(22)) {
+            if (startOf(23)) {
+              get();
+            } else if (la.kind == TokenKind.IDENT) {
+              get();
+            } else if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
+              Bracketed();
+            } else {
+              get();
+              semErr("bad string in attributes");
+            }
           }
+          n.retVar = scanner.buffer.getString(beg, la.pos);
+        } else {
+          synErr(57);
         }
-        n.retVar = scanner.buffer.getString(beg, la.pos);
         if (la.kind == TokenKind.GREATER) {
           get();
         } else if (la.kind == TokenKind.COMMA) {
           get();
           beg = la.pos; col = la.col;
           while (startOf(9)) {
-            if (startOf(23)) {
+            if (startOf(24)) {
               get();
             } else {
               get();
@@ -737,19 +782,19 @@ public class Parser {
           expect(TokenKind.GREATER);
           if (t.pos > beg) n.pos = new Position(beg, t.pos, col);
         } else {
-          synErr(57);
+          synErr(58);
         }
       } else if (startOf(10)) {
         beg = la.pos; col = la.col;
         if (startOf(11)) {
-          if (startOf(24)) {
+          if (startOf(25)) {
             get();
           } else {
             get();
             semErr("bad string in attributes");
           }
           while (startOf(9)) {
-            if (startOf(23)) {
+            if (startOf(24)) {
               get();
             } else {
               get();
@@ -760,7 +805,7 @@ public class Parser {
         expect(TokenKind.GREATER);
         if (t.pos > beg) n.pos = new Position(beg, t.pos, col);
       } else {
-        synErr(58);
+        synErr(59);
       }
     } else if (la.kind == TokenKind.LESS_DOT) {
       get();
@@ -770,25 +815,33 @@ public class Parser {
         } else {
           get();
         }
-        beg = la.pos;
-        while (startOf(25)) {
-          if (startOf(26)) {
-            get();
-          } else if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
-            Bracketed();
-          } else {
-            get();
-            semErr("bad string in attributes");
+        if (isOutDeclaration()) {
+          OutDeclaration(n);
+        } else if (startOf(21)) {
+          beg = la.pos;
+          while (startOf(26)) {
+            if (startOf(27)) {
+              get();
+            } else if (la.kind == TokenKind.IDENT) {
+              get();
+            } else if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
+              Bracketed();
+            } else {
+              get();
+              semErr("bad string in attributes");
+            }
           }
+          n.retVar = scanner.buffer.getString(beg, la.pos);
+        } else {
+          synErr(60);
         }
-        n.retVar = scanner.buffer.getString(beg, la.pos);
         if (la.kind == TokenKind.DOT_GREATER) {
           get();
         } else if (la.kind == TokenKind.COMMA) {
           get();
           beg = la.pos; col = la.col;
           while (startOf(12)) {
-            if (startOf(27)) {
+            if (startOf(28)) {
               get();
             } else {
               get();
@@ -798,19 +851,19 @@ public class Parser {
           expect(TokenKind.DOT_GREATER);
           if (t.pos > beg) n.pos = new Position(beg, t.pos, col);
         } else {
-          synErr(59);
+          synErr(61);
         }
       } else if (startOf(10)) {
         beg = la.pos; col = la.col;
         if (startOf(13)) {
-          if (startOf(28)) {
+          if (startOf(29)) {
             get();
           } else {
             get();
             semErr("bad string in attributes");
           }
           while (startOf(12)) {
-            if (startOf(27)) {
+            if (startOf(28)) {
               get();
             } else {
               get();
@@ -821,15 +874,15 @@ public class Parser {
         expect(TokenKind.DOT_GREATER);
         if (t.pos > beg) n.pos = new Position(beg, t.pos, col);
       } else {
-        synErr(60);
+        synErr(62);
       }
     } else {
-      synErr(61);
+      synErr(63);
     }
   }
 
   void Condition() {
-    while (startOf(29)) {
+    while (startOf(30)) {
       if (la.kind == TokenKind.LEFT_PAREN) {
         get();
         Condition();
@@ -894,17 +947,29 @@ public class Parser {
       expect(TokenKind.RIGHT_BRACE);
       tab.makeIteration(g); tokenString = noString;
     } else {
-      synErr(62);
+      synErr(64);
     }
     if (g == null) // invalid start of TokenFactor
       g = new Graph(tab.newNode(NodeType.EPSILON, null, 0));
     return g;
   }
 
+  void OutDeclaration(Node n) {
+    int beg = la.pos;
+    TypeName();
+    String type = scanner.buffer.getString(beg, la.pos).trim();
+    expect(TokenKind.IDENT);
+    n.retVar = t.val;
+    if (type.equals("var"))
+      semErr("the type of an out variable must not be var");
+    else if (!production.declareOutVar(type, t.val))
+      semErr("out variable " + t.val + " declared with different types");
+  }
+
   void Bracketed() {
     if (la.kind == TokenKind.LEFT_PAREN) {
       get();
-      while (startOf(29)) {
+      while (startOf(30)) {
         if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
           Bracketed();
         } else {
@@ -914,7 +979,7 @@ public class Parser {
       expect(TokenKind.RIGHT_PAREN);
     } else if (la.kind == TokenKind.LEFT_BRACKET) {
       get();
-      while (startOf(30)) {
+      while (startOf(31)) {
         if (la.kind == TokenKind.LEFT_BRACKET || la.kind == TokenKind.LEFT_PAREN) {
           Bracketed();
         } else {
@@ -923,7 +988,7 @@ public class Parser {
       }
       expect(TokenKind.RIGHT_BRACKET);
     } else {
-      synErr(63);
+      synErr(65);
     }
   }
 
@@ -1022,32 +1087,34 @@ public class Parser {
               TokenKind.DOT, TokenKind.RIGHT_BRACKET, TokenKind.PIPE, TokenKind.RIGHT_PAREN,
               TokenKind.RIGHT_BRACE),
           // 21
-          TokenKind.allExcept(TokenKind.EOF, TokenKind.GREATER, TokenKind.COMMA),
+          TokenKind.allExcept(TokenKind.EOF),
           // 22
-          TokenKind.allExcept(
-              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.GREATER, TokenKind.COMMA,
-              TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.GREATER, TokenKind.COMMA),
           // 23
-          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.GREATER),
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.BAD_STRING, TokenKind.GREATER,
+              TokenKind.COMMA, TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
           // 24
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.GREATER),
+          // 25
           TokenKind.allExcept(
               TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.CARET, TokenKind.OUT,
               TokenKind.GREATER),
-          // 25
-          TokenKind.allExcept(TokenKind.EOF, TokenKind.COMMA, TokenKind.DOT_GREATER),
           // 26
-          TokenKind.allExcept(
-              TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.COMMA, TokenKind.DOT_GREATER,
-              TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.COMMA, TokenKind.DOT_GREATER),
           // 27
-          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.DOT_GREATER),
+          TokenKind.allExcept(
+              TokenKind.EOF, TokenKind.IDENT, TokenKind.BAD_STRING, TokenKind.COMMA,
+              TokenKind.DOT_GREATER, TokenKind.LEFT_BRACKET, TokenKind.LEFT_PAREN),
           // 28
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.DOT_GREATER),
+          // 29
           TokenKind.allExcept(
               TokenKind.EOF, TokenKind.BAD_STRING, TokenKind.CARET, TokenKind.OUT,
               TokenKind.DOT_GREATER),
-          // 29
-          TokenKind.allExcept(TokenKind.EOF, TokenKind.RIGHT_PAREN),
           // 30
+          TokenKind.allExcept(TokenKind.EOF, TokenKind.RIGHT_PAREN),
+          // 31
           TokenKind.allExcept(TokenKind.EOF, TokenKind.RIGHT_BRACKET));
 } // end Parser
 
@@ -1335,9 +1402,15 @@ class Errors {
         s = "invalid Attribs";
         break;
       case 62:
-        s = "invalid TokenFactor";
+        s = "invalid Attribs";
         break;
       case 63:
+        s = "invalid Attribs";
+        break;
+      case 64:
+        s = "invalid TokenFactor";
+        break;
+      case 65:
         s = "invalid Bracketed";
         break;
       default:
