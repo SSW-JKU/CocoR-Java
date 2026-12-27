@@ -34,7 +34,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 class Token {
-  public int kind; // token kind
+  public TokenKind kind; // token kind
   public int pos; // token position in bytes in the source text (starting at 0)
   public int charPos; // token position in characters in the source text (starting at 0)
   public int col; // token column (starting at 1)
@@ -298,9 +298,6 @@ class StartStates {
 // -----------------------------------------------------------------------------------
 public class Scanner {
   static final char EOL = '\n';
-  static final int eofSym = 0;
-  static final int maxT = 44;
-  static final int noSym = 44;
 
   public Buffer buffer; // scanner buffer
 
@@ -312,7 +309,7 @@ public class Scanner {
   int line; // line number of current character
   int oldEols; // EOLs that appeared in a comment;
   static final StartStates start; // maps initial token character to start state
-  static final Map literals; // maps literal strings to literal kinds
+  static final Map<String, TokenKind> literals; // maps literal strings to literal kinds
 
   Token tokens; // list of tokens already peeked (first token is a dummy)
   Token pt; // current peek token
@@ -322,7 +319,7 @@ public class Scanner {
 
   static {
     start = new StartStates();
-    literals = new HashMap();
+    literals = new HashMap<>();
     for (int i = 65; i <= 90; ++i) {
       start.set(i, 1);
     }
@@ -354,24 +351,24 @@ public class Scanner {
     start.set(123, 29);
     start.set(125, 30);
     start.set(Buffer.EOF, -1);
-    literals.put("COMPILER", 6);
-    literals.put("IGNORECASE", 7);
-    literals.put("CHARACTERS", 8);
-    literals.put("TOKENS", 9);
-    literals.put("PRAGMAS", 10);
-    literals.put("COMMENTS", 11);
-    literals.put("FROM", 12);
-    literals.put("TO", 13);
-    literals.put("NESTED", 14);
-    literals.put("IGNORE", 15);
-    literals.put("PRODUCTIONS", 16);
-    literals.put("END", 19);
-    literals.put("ANY", 23);
-    literals.put("out", 26);
-    literals.put("WEAK", 34);
-    literals.put("SYNC", 39);
-    literals.put("IF", 40);
-    literals.put("CONTEXT", 41);
+    literals.put("COMPILER", TokenKind.COMPILER);
+    literals.put("IGNORECASE", TokenKind.IGNORECASE);
+    literals.put("CHARACTERS", TokenKind.CHARACTERS);
+    literals.put("TOKENS", TokenKind.TOKENS);
+    literals.put("PRAGMAS", TokenKind.PRAGMAS);
+    literals.put("COMMENTS", TokenKind.COMMENTS);
+    literals.put("FROM", TokenKind.FROM);
+    literals.put("TO", TokenKind.TO);
+    literals.put("NESTED", TokenKind.NESTED);
+    literals.put("IGNORE", TokenKind.IGNORE);
+    literals.put("PRODUCTIONS", TokenKind.PRODUCTIONS);
+    literals.put("END", TokenKind.END);
+    literals.put("ANY", TokenKind.ANY);
+    literals.put("out", TokenKind.OUT);
+    literals.put("WEAK", TokenKind.WEAK);
+    literals.put("SYNC", TokenKind.SYNC);
+    literals.put("IF", TokenKind.IF);
+    literals.put("CONTEXT", TokenKind.CONTEXT);
   }
 
   public Scanner(String fileName) {
@@ -512,9 +509,9 @@ public class Scanner {
 
   void checkLiteral() {
     String val = t.val;
-    Object kind = literals.get(val);
+    TokenKind kind = literals.get(val);
     if (kind != null) {
-      t.kind = ((Integer) kind).intValue();
+      t.kind = kind;
     }
   }
 
@@ -525,7 +522,7 @@ public class Scanner {
     if (ch == '/' && comment0() || ch == '/' && comment1()) {
       return nextToken();
     }
-    int recKind = noSym;
+    TokenKind recKind = TokenKind.NO_SYM;
     int recEnd = pos;
     t = new Token();
     t.pos = pos;
@@ -540,10 +537,10 @@ public class Scanner {
     for (; ; ) {
       switch (state) {
         case -1:
-          t.kind = eofSym;
+          t.kind = TokenKind.EOF;
           break loop; // nextCh already done
         case 0:
-          if (recKind != noSym) {
+          if (recKind != TokenKind.NO_SYM) {
             tlen = recEnd - t.pos;
             setScannerBehindT();
           }
@@ -551,7 +548,7 @@ public class Scanner {
           break loop; // nextCh already done
         case 1:
           recEnd = pos;
-          recKind = 1;
+          recKind = TokenKind.IDENT;
           if (ch >= '0' && ch <= '9'
               || ch >= 'A' && ch <= 'Z'
               || ch == '_'
@@ -560,27 +557,27 @@ public class Scanner {
             state = 1;
             break;
           } else {
-            t.kind = 1;
+            t.kind = TokenKind.IDENT;
             t.val = new String(tval, 0, tlen);
             checkLiteral();
             return t;
           }
         case 2:
           recEnd = pos;
-          recKind = 2;
+          recKind = TokenKind.NUMBER;
           if (ch >= '0' && ch <= '9') {
             addCh();
             state = 2;
             break;
           } else {
-            t.kind = 2;
+            t.kind = TokenKind.NUMBER;
             break loop;
           }
         case 3:
-          t.kind = 3;
+          t.kind = TokenKind.STRING;
           break loop;
         case 4:
-          t.kind = 4;
+          t.kind = TokenKind.BAD_STRING;
           break loop;
         case 5:
           if (ch <= 9
@@ -631,11 +628,11 @@ public class Scanner {
             break;
           }
         case 9:
-          t.kind = 5;
+          t.kind = TokenKind.CHAR;
           break loop;
         case 10:
           recEnd = pos;
-          recKind = 45;
+          recKind = TokenKind.DDT_SYM;
           if (ch >= '0' && ch <= '9'
               || ch >= 'A' && ch <= 'Z'
               || ch == '_'
@@ -644,12 +641,12 @@ public class Scanner {
             state = 10;
             break;
           } else {
-            t.kind = 45;
+            t.kind = TokenKind.DDT_SYM;
             break loop;
           }
         case 11:
           recEnd = pos;
-          recKind = 46;
+          recKind = TokenKind.OPTION_SYM;
           if (ch >= '-' && ch <= '.'
               || ch >= '0' && ch <= ':'
               || ch >= 'A' && ch <= 'Z'
@@ -659,7 +656,7 @@ public class Scanner {
             state = 11;
             break;
           } else {
-            t.kind = 46;
+            t.kind = TokenKind.OPTION_SYM;
             break loop;
           }
         case 12:
@@ -689,7 +686,7 @@ public class Scanner {
           }
         case 13:
           recEnd = pos;
-          recKind = 45;
+          recKind = TokenKind.DDT_SYM;
           if (ch >= '0' && ch <= '9') {
             addCh();
             state = 10;
@@ -699,7 +696,7 @@ public class Scanner {
             state = 15;
             break;
           } else {
-            t.kind = 45;
+            t.kind = TokenKind.DDT_SYM;
             break loop;
           }
         case 14:
@@ -713,7 +710,7 @@ public class Scanner {
           }
         case 15:
           recEnd = pos;
-          recKind = 45;
+          recKind = TokenKind.DDT_SYM;
           if (ch >= '0' && ch <= '9') {
             addCh();
             state = 10;
@@ -727,63 +724,63 @@ public class Scanner {
             state = 11;
             break;
           } else {
-            t.kind = 45;
+            t.kind = TokenKind.DDT_SYM;
             break loop;
           }
         case 16:
-          t.kind = 17;
+          t.kind = TokenKind.EQUAL;
           break loop;
         case 17:
-          t.kind = 20;
+          t.kind = TokenKind.PLUS;
           break loop;
         case 18:
-          t.kind = 21;
+          t.kind = TokenKind.MINUS;
           break loop;
         case 19:
-          t.kind = 22;
+          t.kind = TokenKind.DOT_DOT;
           break loop;
         case 20:
-          t.kind = 25;
+          t.kind = TokenKind.CARET;
           break loop;
         case 21:
-          t.kind = 27;
+          t.kind = TokenKind.GREATER;
           break loop;
         case 22:
-          t.kind = 28;
+          t.kind = TokenKind.COMMA;
           break loop;
         case 23:
-          t.kind = 29;
+          t.kind = TokenKind.LESS_DOT;
           break loop;
         case 24:
-          t.kind = 30;
+          t.kind = TokenKind.DOT_GREATER;
           break loop;
         case 25:
-          t.kind = 31;
+          t.kind = TokenKind.LEFT_BRACKET;
           break loop;
         case 26:
-          t.kind = 32;
+          t.kind = TokenKind.RIGHT_BRACKET;
           break loop;
         case 27:
-          t.kind = 33;
+          t.kind = TokenKind.PIPE;
           break loop;
         case 28:
-          t.kind = 36;
+          t.kind = TokenKind.RIGHT_PAREN;
           break loop;
         case 29:
-          t.kind = 37;
+          t.kind = TokenKind.LEFT_BRACE;
           break loop;
         case 30:
-          t.kind = 38;
+          t.kind = TokenKind.RIGHT_BRACE;
           break loop;
         case 31:
-          t.kind = 42;
+          t.kind = TokenKind.LEFT_PAREN_DOT;
           break loop;
         case 32:
-          t.kind = 43;
+          t.kind = TokenKind.DOT_RIGHT_PAREN;
           break loop;
         case 33:
           recEnd = pos;
-          recKind = 18;
+          recKind = TokenKind.DOT;
           if (ch == '.') {
             addCh();
             state = 19;
@@ -797,29 +794,29 @@ public class Scanner {
             state = 32;
             break;
           } else {
-            t.kind = 18;
+            t.kind = TokenKind.DOT;
             break loop;
           }
         case 34:
           recEnd = pos;
-          recKind = 24;
+          recKind = TokenKind.LESS;
           if (ch == '.') {
             addCh();
             state = 23;
             break;
           } else {
-            t.kind = 24;
+            t.kind = TokenKind.LESS;
             break loop;
           }
         case 35:
           recEnd = pos;
-          recKind = 35;
+          recKind = TokenKind.LEFT_PAREN;
           if (ch == '.') {
             addCh();
             state = 31;
             break;
           } else {
-            t.kind = 35;
+            t.kind = TokenKind.LEFT_PAREN;
             break loop;
           }
       }
@@ -856,7 +853,7 @@ public class Scanner {
         pt.next = nextToken();
       }
       pt = pt.next;
-    } while (pt.kind > maxT); // skip pragmas
+    } while (pt.kind.isPragma()); // skip pragmas
 
     return pt;
   }

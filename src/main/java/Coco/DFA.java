@@ -37,9 +37,10 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Reader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Iterator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
@@ -51,12 +52,12 @@ class State { // state of finite automaton
   public int nr; // state number
   public Action firstAction; // to first action of this state
   public Symbol endOf; // recognized token if state is final
-  public boolean ctx; // true if state is reached via contextTrans
+  public boolean ctx; // true if state is reached via a context transition
   public State next;
 
   public void addAction(Action act) {
     Action lasta = null, a = firstAction;
-    while (a != null && act.typ >= a.typ) {
+    while (a != null && act.typ.compareTo(a.typ) >= 0) {
       lasta = a;
       a = a.next;
     }
@@ -98,13 +99,13 @@ class State { // state of finite automaton
 // -----------------------------------------------------------------------------
 
 class Action { // action of finite automaton
-  public int typ; // type of action symbol: clas, chr
+  public NodeType typ; // type of action symbol: clas, chr
   public int sym; // action symbol
-  public int tc; // transition code: normalTrans, contextTrans
+  public TransitionCode tc; // transition code
   public Target target; // states reached from this action
   public Action next;
 
-  Action(int typ, int sym, int tc) {
+  Action(NodeType typ, int sym, TransitionCode tc) {
     this.typ = typ;
     this.sym = sym;
     this.tc = tc;
@@ -133,14 +134,14 @@ class Action { // action of finite automaton
       Target t = new Target(p.state);
       addTarget(t);
     }
-    if (a.tc == Node.contextTrans) {
-      tc = Node.contextTrans;
+    if (a.tc == TransitionCode.CONTEXT) {
+      tc = TransitionCode.CONTEXT;
     }
   }
 
   public CharSet symbols(Tab tab) {
     CharSet s;
-    if (typ == Node.clas) {
+    if (typ == NodeType.CHAR_CLASS) {
       s = tab.charClassSet(sym).copy();
     } else {
       s = new CharSet();
@@ -151,15 +152,15 @@ class Action { // action of finite automaton
 
   public void shiftWith(CharSet s, Tab tab) {
     if (s.elements() == 1) {
-      typ = Node.chr;
+      typ = NodeType.CHAR;
       sym = s.first();
     } else {
       CharClass c = tab.findCharClass(s);
       if (c == null) {
         c = tab.newCharClass("#", s); // class with dummy name
       }
-      typ = Node.clas;
-      sym = c.n;
+      typ = NodeType.CHAR_CLASS;
+      sym = c.n();
     }
   }
 }
@@ -181,33 +182,20 @@ class Target { // set of states that are reached by an action
 //  Melted
 // -----------------------------------------------------------------------------
 
-class Melted { // info about melted states
-  public BitSet set; // set of old states
-  public State state; // new state
-  public Melted next;
-
-  Melted(BitSet set, State state) {
-    this.set = set;
-    this.state = state;
-  }
-}
+/**
+ * Info about melted states.
+ *
+ * @param set set of old states
+ * @param state new state
+ */
+record Melted(BitSet set, State state) {}
 
 // -----------------------------------------------------------------------------
 //  Comment
 // -----------------------------------------------------------------------------
 
-class Comment { // info about comment syntax
-  public String start;
-  public String stop;
-  public boolean nested;
-  public Comment next;
-
-  Comment(String start, String stop, boolean nested) {
-    this.start = start;
-    this.stop = stop;
-    this.nested = nested;
-  }
-}
+/** Info about comment syntax. */
+record Comment(String start, String stop, boolean nested) {}
 
 // -----------------------------------------------------------------------------
 //  CharSet
@@ -593,13 +581,13 @@ public class DFA {
     return s;
   }
 
-  void newTransition(State from, State to, int typ, int sym, int tc) {
+  void newTransition(State from, State to, NodeType typ, int sym, TransitionCode tc) {
     Target t = new Target(to);
     Action a = new Action(typ, sym, tc);
     a.target = t;
     from.addAction(a);
-    if (typ == Node.clas) {
-      curSy.tokenKind = Symbol.classToken;
+    if (typ == NodeType.CHAR_CLASS) {
+      curSy.tokenCategory = TokenCategory.CLASS;
     }
   }
 
@@ -691,19 +679,19 @@ public class DFA {
     }
     stepped.set(p.n);
     switch (p.typ) {
-      case Node.clas:
-      case Node.chr:
+      case CHAR_CLASS:
+      case CHAR:
         {
           newTransition(from, theState(p.next), p.typ, p.val, p.code);
           break;
         }
-      case Node.alt:
+      case ALTERNATIVE:
         {
           step(from, p.sub, stepped);
           step(from, p.down, stepped);
           break;
         }
-      case Node.iter:
+      case ITERATION:
         {
           if (tab.delSubGraph(p.sub)) {
             parser.semErr("contents of {...} must not be deletable");
@@ -718,7 +706,7 @@ public class DFA {
           }
           break;
         }
-      case Node.opt:
+      case OPTION:
         {
           if (p.next != null && !stepped.get(p.next.n)) {
             step(from, p.next, stepped);
@@ -745,7 +733,7 @@ public class DFA {
     if (p.state != null) {
       return; // already visited;
     }
-    if (state == null || (p.typ == Node.iter && renumIter)) {
+    if (state == null || (p.typ == NodeType.ITERATION && renumIter)) {
       state = newState();
     }
     p.state = state;
@@ -753,25 +741,25 @@ public class DFA {
       state.endOf = curSy;
     }
     switch (p.typ) {
-      case Node.clas:
-      case Node.chr:
+      case CHAR_CLASS:
+      case CHAR:
         {
           numberNodes(p.next, null, false);
           break;
         }
-      case Node.opt:
+      case OPTION:
         {
           numberNodes(p.next, null, false);
           numberNodes(p.sub, state, true);
           break;
         }
-      case Node.iter:
+      case ITERATION:
         {
           numberNodes(p.next, state, true);
           numberNodes(p.sub, state, true);
           break;
         }
-      case Node.alt:
+      case ALTERNATIVE:
         {
           numberNodes(p.next, null, false);
           numberNodes(p.sub, state, true);
@@ -792,25 +780,25 @@ public class DFA {
       step(p.state, p, new BitSet(tab.nodes.size())); // start of group of equally numbered nodes
     }
     switch (p.typ) {
-      case Node.clas:
-      case Node.chr:
+      case CHAR_CLASS:
+      case CHAR:
         {
           findTrans(p.next, true, marked);
           break;
         }
-      case Node.opt:
+      case OPTION:
         {
           findTrans(p.next, true, marked);
           findTrans(p.sub, false, marked);
           break;
         }
-      case Node.iter:
+      case ITERATION:
         {
           findTrans(p.next, false, marked);
           findTrans(p.sub, false, marked);
           break;
         }
-      case Node.alt:
+      case ALTERNATIVE:
         {
           findTrans(p.sub, false, marked);
           findTrans(p.down, false, marked);
@@ -829,7 +817,7 @@ public class DFA {
     }
     numberNodes(p, firstState, true);
     findTrans(p, true, new BitSet(tab.nodes.size()));
-    if (p.typ == Node.iter) {
+    if (p.typ == NodeType.ITERATION) {
       step(firstState, p, new BitSet(tab.nodes.size()));
     }
   }
@@ -856,19 +844,19 @@ public class DFA {
     }
     for (; i < len; i++) { // make new DFA for s[i..len-1]
       State to = newState();
-      newTransition(state, to, Node.chr, s.charAt(i), Node.normalTrans);
+      newTransition(state, to, NodeType.CHAR, s.charAt(i), TransitionCode.NORMAL);
       state = to;
     }
     Symbol matchedSym = state.endOf;
     if (state.endOf == null) {
       state.endOf = sym;
-    } else if (matchedSym.tokenKind == Symbol.fixedToken
-        || (a != null && a.tc == Node.contextTrans)) {
+    } else if (matchedSym.tokenCategory == TokenCategory.FIXED
+        || (a != null && a.tc == TransitionCode.CONTEXT)) {
       // s matched a token with a fixed definition or a token with an appendix that will be cut off
       parser.semErr("tokens " + sym.name + " and " + matchedSym.name + " cannot be distinguished");
     } else { // matchedSym == classToken || classLitToken
-      matchedSym.tokenKind = Symbol.classLitToken;
-      sym.tokenKind = Symbol.litToken;
+      matchedSym.tokenCategory = TokenCategory.CLASS_WITH_LITERALS;
+      sym.tokenCategory = TokenCategory.LITERAL;
     }
   }
 
@@ -897,7 +885,7 @@ public class DFA {
       setb.subtract(setc);
       a.shiftWith(seta, tab);
       b.shiftWith(setb, tab);
-      c = new Action(0, 0, Node.normalTrans); // typ and sym are set in shiftWith
+      c = new Action(null, 0, TransitionCode.NORMAL); // typ and sym are set in shiftWith
       c.addTargets(a);
       c.addTargets(b);
       c.shiftWith(setc, tab);
@@ -907,8 +895,8 @@ public class DFA {
 
   private boolean overlap(Action a, Action b) {
     CharSet seta, setb;
-    if (a.typ == Node.chr) {
-      if (b.typ == Node.chr) {
+    if (a.typ == NodeType.CHAR) {
+      if (b.typ == NodeType.CHAR) {
         return a.sym == b.sym;
       } else {
         setb = tab.charClassSet(b.sym);
@@ -916,7 +904,7 @@ public class DFA {
       }
     } else {
       seta = tab.charClassSet(a.sym);
-      if (b.typ == Node.chr) {
+      if (b.typ == NodeType.CHAR) {
         return seta.get(b.sym);
       } else {
         setb = tab.charClassSet(b.sym);
@@ -941,30 +929,22 @@ public class DFA {
   }
 
   void meltStates(State state) {
-    boolean ctx;
-    BitSet targets;
-    Symbol endOf;
     for (Action action = state.firstAction; action != null; action = action.next) {
       if (action.target.next != null) {
-        // action.getTargetStates(out targets, out endOf, out ctx);
-        Object[] param = new Object[2];
-        ctx = getTargetStates(action, param);
-        targets = (BitSet) param[0];
-        endOf = (Symbol) param[1];
-        //
-        Melted melt = stateWithSet(targets);
+        TargetStates targets = getTargetStates(action);
+        Melted melt = stateWithSet(targets.set());
         if (melt == null) {
           State s = newState();
-          s.endOf = endOf;
-          s.ctx = ctx;
+          s.endOf = targets.endOf();
+          s.ctx = targets.ctx();
           for (Target targ = action.target; targ != null; targ = targ.next) {
             s.meltWith(targ.state);
           }
           makeUnique(s);
-          melt = newMelted(targets, s);
+          melt = newMelted(targets.set(), s);
         }
         action.target.next = null;
-        action.target.state = melt.state;
+        action.target.state = melt.state();
       }
     }
   }
@@ -972,7 +952,7 @@ public class DFA {
   void findCtxStates() {
     for (State state = firstState; state != null; state = state.next) {
       for (Action a = state.firstAction; a != null; a = a.next) {
-        if (a.tc == Node.contextTrans) {
+        if (a.tc == TransitionCode.CONTEXT) {
           a.target.state.ctx = true;
         }
       }
@@ -1015,15 +995,15 @@ public class DFA {
         } else {
           trace.write("                   ");
         }
-        if (action.typ == Node.clas) {
-          trace.write(((CharClass) tab.classes.get(action.sym)).name);
+        if (action.typ == NodeType.CHAR_CLASS) {
+          trace.write(tab.classes.get(action.sym).name());
         } else {
           trace.write(ch((char) action.sym), 3);
         }
         for (Target targ = action.target; targ != null; targ = targ.next) {
           trace.write(Integer.toString(targ.state.nr), 3);
         }
-        if (action.tc == Node.contextTrans) {
+        if (action.tc == TransitionCode.CONTEXT) {
           trace.writeLine(" context");
         } else {
           trace.writeLine();
@@ -1039,9 +1019,9 @@ public class DFA {
 
   public Action findAction(State state, char ch) {
     for (Action a = state.firstAction; a != null; a = a.next) {
-      if (a.typ == Node.chr && ch == a.sym) {
+      if (a.typ == NodeType.CHAR && ch == a.sym) {
         return a;
-      } else if (a.typ == Node.clas) {
+      } else if (a.typ == NodeType.CHAR_CLASS) {
         CharSet s = tab.charClassSet(a.sym);
         if (s.get(ch)) {
           return a;
@@ -1051,8 +1031,16 @@ public class DFA {
     return null;
   }
 
-  // public void getTargetStates(out BitArray targets, out Symbol endOf, out bool ctx) {
-  public boolean getTargetStates(Action a, Object[] param) {
+  /**
+   * The states that are reached by an action.
+   *
+   * @param set numbers of the states, with melted states replaced by the original ones
+   * @param endOf recognized token if one of the states is final
+   * @param ctx true if one of the states is reached via a context transition
+   */
+  private record TargetStates(BitSet set, Symbol endOf, boolean ctx) {}
+
+  private TargetStates getTargetStates(Action a) {
     // compute the set of target states
     BitSet targets = new BitSet(maxStates);
     Symbol endOf = null;
@@ -1085,37 +1073,31 @@ public class DFA {
         // }
       }
     }
-    param[0] = targets;
-    param[1] = endOf;
-    return ctx;
+    return new TargetStates(targets, endOf, ctx);
   }
 
   // ---------------------- melted states --------------------------
 
-  Melted firstMelted; // head of melted state list
+  private final Deque<Melted> melted = new ArrayDeque<>(); // most recent first
 
   Melted newMelted(BitSet set, State state) {
     Melted m = new Melted(set, state);
-    m.next = firstMelted;
-    firstMelted = m;
+    melted.addFirst(m);
     return m;
   }
 
   BitSet meltedSet(int nr) {
-    Melted m = firstMelted;
-    while (m != null) {
-      if (m.state.nr == nr) {
-        return m.set;
-      } else {
-        m = m.next;
+    for (Melted m : melted) {
+      if (m.state().nr == nr) {
+        return m.set();
       }
     }
     throw new FatalError("Compiler error in Melted.Set");
   }
 
   Melted stateWithSet(BitSet s) {
-    for (Melted m = firstMelted; m != null; m = m.next) {
-      if (Sets.equals(s, m.set)) {
+    for (Melted m : melted) {
+      if (Sets.equals(s, m.set())) {
         return m;
       }
     }
@@ -1124,14 +1106,14 @@ public class DFA {
 
   // ------------------------- comments ----------------------------
 
-  public Comment firstComment; // list of comments
+  private final Deque<Comment> comments = new ArrayDeque<>(); // most recent first
 
   String commentStr(Node p) {
     StringBuffer s = new StringBuffer();
     while (p != null) {
-      if (p.typ == Node.chr) {
+      if (p.typ == NodeType.CHAR) {
         s.append((char) p.val);
-      } else if (p.typ == Node.clas) {
+      } else if (p.typ == NodeType.CHAR_CLASS) {
         CharSet set = tab.charClassSet(p.val);
         if (set.elements() != 1) {
           parser.semErr("character set contains more than 1 character");
@@ -1150,31 +1132,29 @@ public class DFA {
   }
 
   public void newComment(Node from, Node to, boolean nested) {
-    Comment c = new Comment(commentStr(from), commentStr(to), nested);
-    c.next = firstComment;
-    firstComment = c;
+    comments.addFirst(new Comment(commentStr(from), commentStr(to), nested));
   }
 
   // --------------------- scanner generation ------------------------
 
   void genComBody(Comment com, String indent) {
-    genLines(indent, "for (; ; ) {", "  if (" + chCond(com.stop.charAt(0)) + ") {");
-    if (com.stop.length() == 1) {
+    genLines(indent, "for (; ; ) {", "  if (" + chCond(com.stop().charAt(0)) + ") {");
+    if (com.stop().length() == 1) {
       genCommentEnd(indent + "    ");
     } else {
-      genLines(indent, "    nextCh();", "    if (" + chCond(com.stop.charAt(1)) + ") {");
+      genLines(indent, "    nextCh();", "    if (" + chCond(com.stop().charAt(1)) + ") {");
       genCommentEnd(indent + "      ");
       genLines(indent, "    }");
     }
-    if (com.nested) {
-      genLines(indent, "  } else if (" + chCond(com.start.charAt(0)) + ") {");
-      if (com.start.length() == 1) {
+    if (com.nested()) {
+      genLines(indent, "  } else if (" + chCond(com.start().charAt(0)) + ") {");
+      if (com.start().length() == 1) {
         genLines(indent, "    level++;", "    nextCh();");
       } else {
         genLines(
             indent,
             "    nextCh();",
-            "    if (" + chCond(com.start.charAt(1)) + ") {",
+            "    if (" + chCond(com.start().charAt(1)) + ") {",
             "      level++;",
             "      nextCh();",
             "    }");
@@ -1208,10 +1188,10 @@ public class DFA {
         "boolean comment" + i + "() {",
         "  int level = 1, pos0 = pos, line0 = line, col0 = col, charPos0 = charPos;",
         "  nextCh();");
-    if (com.start.length() == 1) {
+    if (com.start().length() == 1) {
       genComBody(com, "    ");
     } else {
-      genLines("    ", "if (" + chCond(com.start.charAt(1)) + ") {", "  nextCh();");
+      genLines("    ", "if (" + chCond(com.start().charAt(1)) + ") {", "  nextCh();");
       genComBody(com, "      ");
       genLines(
           "    ",
@@ -1229,12 +1209,9 @@ public class DFA {
 
   String symName(Symbol sym) {
     if (Character.isLetter(sym.name.charAt(0))) { // real name value is stored in Tab.literals
-      // foreach (DictionaryEntry e in Tab.literals)
-      java.util.Iterator iter = tab.literals.entrySet().iterator();
-      while (iter.hasNext()) {
-        Map.Entry me = (Map.Entry) iter.next();
-        if ((Symbol) me.getValue() == sym) {
-          return (String) me.getKey();
+      for (Map.Entry<String, Symbol> literal : tab.literals.entrySet()) {
+        if (literal.getValue() == sym) {
+          return literal.getKey();
         }
       }
     }
@@ -1242,19 +1219,16 @@ public class DFA {
   }
 
   void genLiterals() {
-    List[] ts = new List[] {tab.terminals, tab.pragmas};
-    for (int i = 0; i < ts.length; ++i) {
-      Iterator iter = ts[i].iterator();
-      while (iter.hasNext()) {
-        Symbol sym = (Symbol) iter.next();
-        if (sym.tokenKind == Symbol.litToken) {
-          String name = symName(sym);
-          if (ignoreCase) {
-            name = name.toLowerCase();
-          }
-          // sym.name stores literals with quotes, e.g. "\"Literal\"",
-          gen.println("    literals.put(" + name + ", " + sym.n + ");");
+    List<Symbol> symbols = new ArrayList<>(tab.terminals);
+    symbols.addAll(tab.pragmas);
+    for (Symbol sym : symbols) {
+      if (sym.tokenCategory == TokenCategory.LITERAL) {
+        String name = symName(sym);
+        if (ignoreCase) {
+          name = name.toLowerCase();
         }
+        // sym.name stores literals with quotes, e.g. "\"Literal\"",
+        gen.println("    literals.put(" + name + ", " + sym.kind() + ");");
       }
     }
   }
@@ -1264,16 +1238,16 @@ public class DFA {
     Symbol endOf = state.endOf;
     gen.println("        case " + state.nr + ":");
     if (endOf != null && state.firstAction != null) {
-      genLines(indent, "recEnd = pos;", "recKind = " + endOf.n + ";");
+      genLines(indent, "recEnd = pos;", "recKind = " + endOf.kind() + ";");
     }
     boolean ctxEnd = state.ctx;
     for (Action action = state.firstAction; action != null; action = action.next) {
       List<String> conds =
-          action.typ == Node.chr
+          action.typ == NodeType.CHAR
               ? List.of(chCond((char) action.sym))
               : rangeConds(tab.charClassSet(action.sym));
       genCond(indent, action == state.firstAction ? "if (" : "} else if (", conds, ") {");
-      if (action.tc == Node.contextTrans) {
+      if (action.tc == TransitionCode.CONTEXT) {
         genLines(indent, "  apx++;");
         ctxEnd = false;
       } else if (state.ctx) {
@@ -1297,8 +1271,8 @@ public class DFA {
     if (endOf == null) {
       genLines(indent, "state = 0;", "break;");
     } else {
-      genLines(indent, "t.kind = " + endOf.n + ";");
-      if (endOf.tokenKind == Symbol.classLitToken) {
+      genLines(indent, "t.kind = " + endOf.kind() + ";");
+      if (endOf.tokenCategory == TokenCategory.CLASS_WITH_LITERALS) {
         genLines(indent, "t.val = new String(tval, 0, tlen);", "checkLiteral();", "return t;");
       } else {
         genLines(indent, "break loop;");
@@ -1309,7 +1283,7 @@ public class DFA {
   void writeStartTab() {
     for (Action action = firstState.firstAction; action != null; action = action.next) {
       int targetState = action.target.state.nr;
-      if (action.typ == Node.chr) {
+      if (action.typ == NodeType.CHAR) {
         gen.println("    start.set(" + action.sym + ", " + targetState + ");");
       } else {
         CharSet s = tab.charClassSet(action.sym);
@@ -1344,8 +1318,6 @@ public class DFA {
       gen.println();
     }
     g.copyFramePart("-->declarations");
-    gen.println("  static final int maxT = " + (tab.terminals.size() - 1) + ";");
-    gen.println("  static final int noSym = " + tab.noSym.n + ";");
     if (ignoreCase) {
       gen.println("  char valCh; // current input character (for token.val)");
     }
@@ -1368,11 +1340,9 @@ public class DFA {
       gen.println("      tval[tlen++] = (char) ch;");
     }
     g.copyFramePart("-->comments");
-    Comment com = firstComment;
     int comIdx = 0;
-    while (com != null) {
+    for (Comment com : comments) {
       genComment(com, comIdx);
-      com = com.next;
       comIdx++;
     }
     g.copyFramePart("-->casing3");
@@ -1386,10 +1356,10 @@ public class DFA {
       gen.print("false");
     }
     g.copyFramePart("-->scan2");
-    if (firstComment != null) {
+    if (!comments.isEmpty()) {
       List<String> conds = new ArrayList<>();
-      for (com = firstComment; com != null; com = com.next) {
-        conds.add(chCond(com.start.charAt(0)) + " && comment" + conds.size() + "()");
+      for (Comment com : comments) {
+        conds.add(chCond(com.start().charAt(0)) + " && comment" + conds.size() + "()");
       }
       genCond("    ", "if (", conds, ") {");
       genLines("    ", "  return nextToken();", "}");
@@ -1414,8 +1384,6 @@ public class DFA {
     lastState = null;
     lastStateNr = -1;
     firstState = newState();
-    firstMelted = null;
-    firstComment = null;
     ignoreCase = false;
     dirtyDFA = false;
     hasCtxMoves = false;

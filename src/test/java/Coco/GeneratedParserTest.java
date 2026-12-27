@@ -171,6 +171,23 @@ class GeneratedParserTest {
   }
 
   @Test
+  void tokenKindsCanBeUsedInSemanticActions() throws Exception {
+    // a unicode escape for a line break must not end up in a comment
+    GeneratedParser p =
+        parse(
+            "COMPILER T public String s = \"\";\n"
+                + LETTERS_AND_DIGITS
+                + "TOKENS id = letter {letter}. num = digit {digit}. eol = \"\\u000a\".\n"
+                + "PRAGMAS option = '$' {letter}. (. s += la.kind + \" \"; .)\n"
+                + "PRODUCTIONS T = {ANY (. s += t.kind + (la.kind == TokenKind.EOF ? \"\" : \" \"); .)}\n"
+                + "  (\"id\" | \":=\" | \"\\u20ac\" | \"\\\"\" |). END T.",
+            "a 1 $x \n b");
+    assertEquals("", p.messages());
+    // pragmas are processed as soon as they are the lookahead token
+    assertEquals("ID OPTION NUM EOL ID", p.get("s"));
+  }
+
+  @Test
   void anyMatchesEverythingUpToTheTerminator() throws Exception {
     GeneratedParser p =
         parse(

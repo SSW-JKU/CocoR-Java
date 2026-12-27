@@ -33,7 +33,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 class Token {
-  public int kind; // token kind
+  public TokenKind kind; // token kind
   public int pos; // token position in bytes in the source text (starting at 0)
   public int charPos; // token position in characters in the source text (starting at 0)
   public int col; // token column (starting at 1)
@@ -297,7 +297,6 @@ class StartStates {
 // -----------------------------------------------------------------------------------
 public class Scanner {
   static final char EOL = '\n';
-  static final int eofSym = 0;
 -->declarations
 
   public Buffer buffer; // scanner buffer
@@ -310,7 +309,7 @@ public class Scanner {
   int line; // line number of current character
   int oldEols; // EOLs that appeared in a comment;
   static final StartStates start; // maps initial token character to start state
-  static final Map literals; // maps literal strings to literal kinds
+  static final Map<String, TokenKind> literals; // maps literal strings to literal kinds
 
   Token tokens; // list of tokens already peeked (first token is a dummy)
   Token pt; // current peek token
@@ -320,7 +319,7 @@ public class Scanner {
 
   static {
     start = new StartStates();
-    literals = new HashMap();
+    literals = new HashMap<>();
 -->initialization
   }
 
@@ -396,9 +395,9 @@ public class Scanner {
   void checkLiteral() {
     String val = t.val;
 -->casing3
-    Object kind = literals.get(val);
+    TokenKind kind = literals.get(val);
     if (kind != null) {
-      t.kind = ((Integer) kind).intValue();
+      t.kind = kind;
     }
   }
 
@@ -407,7 +406,7 @@ public class Scanner {
       nextCh();
     }
 -->scan2
-    int recKind = noSym;
+    TokenKind recKind = TokenKind.NO_SYM;
     int recEnd = pos;
     t = new Token();
     t.pos = pos;
@@ -422,10 +421,10 @@ public class Scanner {
     for (; ; ) {
       switch (state) {
         case -1:
-          t.kind = eofSym;
+          t.kind = TokenKind.EOF;
           break loop; // nextCh already done
         case 0:
-          if (recKind != noSym) {
+          if (recKind != TokenKind.NO_SYM) {
             tlen = recEnd - t.pos;
             setScannerBehindT();
           }
@@ -466,7 +465,7 @@ public class Scanner {
         pt.next = nextToken();
       }
       pt = pt.next;
-    } while (pt.kind > maxT); // skip pragmas
+    } while (pt.kind.isPragma()); // skip pragmas
 
     return pt;
   }
