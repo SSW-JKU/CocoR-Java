@@ -76,6 +76,17 @@ class GrammarDiagnosticsTest {
         arguments("attribute mismatch between declaration and use", "T = A<1>. A = num."),
         arguments("attribute mismatch between declaration and use", "T = A. A<int i> = num."),
         arguments("attribute mismatch between declaration and use", "A<out int i> = num. T = A."),
+        arguments(
+            "-- line 6 col 29: out variable n declared with different types",
+            "T = A<out int n> A<out long n>. A<out int i> = num (. i = 0; .)."),
+        arguments(
+            "out variable n declared with different types",
+            "T = A<out List<String> n> | id A<.out List<Integer> n.>. A<out int i> = num."),
+        arguments(
+            "out variable n declared with different types",
+            "T = B<out int x>. B<out int n> = A<out long n>. A<out int i> = num."),
+        arguments("out variable must not be var", "T = A<out var n>. A<out int i> = num."),
+        arguments("attribute mismatch between declaration and use", "T = A<out int n>. A = num."),
         arguments("grammar symbol must not have attributes", "T<int i> = num."),
         arguments("missing production for grammar name", "A = num."),
         arguments("missing end of previous semantic action", "T = num (. a(); (. b(); .)."),

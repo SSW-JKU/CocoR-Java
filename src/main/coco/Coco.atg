@@ -43,6 +43,42 @@ COMPILER Coco
   boolean genScanner;
   String tokenString;         // used in declarations of literal tokens
   String noString = "-none-"; // used in declarations of literal tokens
+  Symbol production;          // nonterminal whose production is being parsed
+
+  // Does la start a declaration of an output variable, such as in <out int n>?
+  boolean isOutDeclaration() {
+    scanner.resetPeek();
+    Token x = skipTypeName(la);
+    boolean isDeclaration = false;
+    if (x != null && x.kind == TokenKind.IDENT) {
+      x = scanner.peek();
+      isDeclaration = x.kind == TokenKind.GREATER || x.kind == TokenKind.DOT_GREATER
+        || x.kind == TokenKind.COMMA;
+    }
+    scanner.resetPeek();
+    return isDeclaration;
+  }
+
+  // Peeks over the TypeName starting with x, returns the token after it, or null if x starts none
+  Token skipTypeName(Token x) {
+    if (x.kind != TokenKind.IDENT) return null;
+    x = scanner.peek();
+    while (true) {
+      if (x.kind == TokenKind.DOT) {
+        if (scanner.peek().kind != TokenKind.IDENT) return null;
+      } else if (x.kind == TokenKind.LEFT_BRACKET) {
+        if (scanner.peek().kind != TokenKind.RIGHT_BRACKET) return null;
+      } else if (x.kind == TokenKind.LESS) {
+        do {
+          x = skipTypeName(scanner.peek());
+        } while (x != null && x.kind == TokenKind.COMMA);
+        if (x == null || x.kind != TokenKind.GREATER) return null;
+      } else {
+        return x;
+      }
+      x = scanner.peek();
+    }
+  }
 
 /*-------------------------------------------------------------------------*/
 
@@ -123,6 +159,7 @@ Coco                            (. Symbol sym; Graph g, g1, g2; String gramName;
                                    sym.attrPos = null;
                                    boolean noRet = sym.retVar==null;
                                    sym.retVar = null;
+                                   production = sym;
                                  .)
     [ AttrDecl<sym> ]           (. if (!undef)
                                      if (noAttrs != (sym.attrPos == null)
@@ -468,11 +505,16 @@ Sym<out SymInfo s>
 Attribs<Node n>                 (. int beg, col; .)
 =
   '<'                           // attributes denoted by < ... >
-  ( ('^' | "out")               (. beg = la.pos; .)
-    { ANY
-    | Bracketed
-    | badString                 (. semErr("bad string in attributes"); .)
-    }                           (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
+  ( ('^' | "out")
+    ( IF (isOutDeclaration())
+      OutDeclaration<n>
+    |                           (. beg = la.pos; .)
+      { ANY
+      | ident                   // not part of ANY, because OutDeclaration starts with it
+      | Bracketed
+      | badString               (. semErr("bad string in attributes"); .)
+      }                         (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
+    )
     ( '>'
     | ','                       (. beg = la.pos; col = la.col; .)
       {  ANY
@@ -490,11 +532,16 @@ Attribs<Node n>                 (. int beg, col; .)
   )
 |
   "<."                          // attributes denoted by <. ... .>
-  ( ('^' | "out")               (. beg = la.pos; .)
-    { ANY
-    | Bracketed
-    | badString                 (. semErr("bad string in attributes"); .)
-    }                           (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
+  ( ('^' | "out")
+    ( IF (isOutDeclaration())
+      OutDeclaration<n>
+    |                           (. beg = la.pos; .)
+      { ANY
+      | ident                   // not part of ANY, because OutDeclaration starts with it
+      | Bracketed
+      | badString               (. semErr("bad string in attributes"); .)
+      }                         (. n.retVar = scanner.buffer.getString(beg, la.pos); .)
+    )
     ( ".>"
     | ','                       (. beg = la.pos; col = la.col; .)
       {  ANY
@@ -510,6 +557,19 @@ Attribs<Node n>                 (. int beg, col; .)
       }
     ] ".>"                      (. if (t.pos > beg) n.pos = new Position(beg, t.pos, col); .)
   )
+.
+
+/*------------------------------------------------------------------------------------*/
+// an output variable that is declared where it is used, such as in <out int n>
+OutDeclaration<Node n>          (. int beg = la.pos; .)
+=
+  TypeName                      (. String type = scanner.buffer.getString(beg, la.pos).trim(); .)
+  ident                         (. n.retVar = t.val;
+                                   if (type.equals("var"))
+                                     semErr("the type of an out variable must not be var");
+                                   else if (!production.declareOutVar(type, t.val))
+                                     semErr("out variable " + t.val + " declared with different types");
+                                 .)
 .
 
 /*------------------------------------------------------------------------------------*/

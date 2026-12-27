@@ -427,6 +427,15 @@ public class ParserGen {
     }
   }
 
+  // Java requires an initial value, because after a syntax error a variable may not be assigned
+  private static String defaultValue(String type) {
+    return switch (type) {
+      case "boolean" -> "false";
+      case "byte", "short", "char", "int", "long", "float", "double" -> "0";
+      default -> "null";
+    };
+  }
+
   void genProductions() {
     for (Symbol sym : tab.nonterminals) {
       curSy = sym;
@@ -442,6 +451,8 @@ public class ParserGen {
       if (sym.retVar != null) {
         genLine(2, sym.retType.trim() + " " + sym.retVar + ";");
       }
+      sym.outVars.forEach(
+          (name, type) -> genLine(2, type + " " + name + " = " + defaultValue(type) + ";"));
       copySourceLines(sym.semPos, 2);
       genCode(sym.graph, 2, new BitSet(tab.terminals.size()));
       if (sym.retVar != null) {

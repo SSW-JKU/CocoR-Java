@@ -120,11 +120,25 @@ class Symbol {
   // nt: pos of local declarations in source text (or null)
   public String retType; // AH - nt: Type of output attribute (or null)
   public String retVar; // AH - nt: Name of output attribute (or null)
+  // nt: types of the variables that are declared by output attributes in the production, by name
+  public final Map<String, String> outVars = new LinkedHashMap<>();
 
   Symbol(NodeType typ, String name, int line) {
     this.typ = typ;
     this.name = name;
     this.line = line;
+  }
+
+  /**
+   * Declares a local variable of this production for an output attribute such as {@code <out int
+   * n>}. A variable can be declared repeatedly, and can be the output attribute of the production.
+   *
+   * @return false if the variable has already been declared with a different type
+   */
+  boolean declareOutVar(String type, String variable) {
+    String declared =
+        variable.equals(retVar) ? retType : outVars.computeIfAbsent(variable, key -> type);
+    return declared.replaceAll("\\s", "").equals(type.replaceAll("\\s", ""));
   }
 
   /** The constant for this symbol in the generated code. */
