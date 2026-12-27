@@ -15,7 +15,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class TraceTest {
-  private static final String GRAMMAR = """
+  private static final String GRAMMAR =
+      """
       COMPILER T
       CHARACTERS digit = "0123456789". letter = 'a'..'z'.
       TOKENS
@@ -43,42 +44,45 @@ class TraceTest {
   @Test
   void writesToTraceFile() throws IOException {
     Trace trace = new Trace(dir.toString());
-    trace.Write("a");
-    trace.Write("b", 3);
-    trace.WriteLine();
-    trace.WriteLine("c");
-    trace.WriteLine("d", -3);
-    trace.Close();
+    trace.write("a");
+    trace.write("b", 3);
+    trace.writeLine();
+    trace.writeLine("c");
+    trace.writeLine("d", -3);
+    trace.close();
     assertEquals(List.of("a  b", "c", "d  "), Files.readAllLines(dir.resolve("trace.txt")));
   }
 
   @Test
   void createsNoFileWithoutOutput() {
-    new Trace(dir.toString()).Close();
+    new Trace(dir.toString()).close();
     assertFalse(Files.exists(dir.resolve("trace.txt")));
   }
 
   @Test
   void reportsUnwritableFile() {
     Trace trace = new Trace(dir.resolve("missing").toString());
-    assertThrows(FatalError.class, () -> trace.Write("a"));
+    assertThrows(FatalError.class, () -> trace.write("a"));
   }
 
   @ParameterizedTest
-  @CsvSource(quoteCharacter = '`', value = {
-      "A, ---------- states ----------",
-      "A, E(num         )",
-      "A, context",
-      "A, digit:    '0'..'9'",
-      "F, First & follow symbols:",
-      "F, first:   num",
-      "G, Graph nodes:",
-      "I, First: node = ",
-      "J, ANY and SYNC sets:",
-      "P, 6 terminals",
-      "S, Symbol Table:",
-      "S, `_let = \"let\".`",
-      "X, Cross reference list:"})
+  @CsvSource(
+      quoteCharacter = '`',
+      value = {
+        "A, ---------- states ----------",
+        "A, E(num         )",
+        "A, context",
+        "A, digit:    '0'..'9'",
+        "F, First & follow symbols:",
+        "F, first:   num",
+        "G, Graph nodes:",
+        "I, First: node = ",
+        "J, ANY and SYNC sets:",
+        "P, 6 terminals",
+        "S, Symbol Table:",
+        "S, `_let = \"let\".`",
+        "X, Cross reference list:"
+      })
   void switchesSelectTheOutput(String option, String expected) throws IOException {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, option, GRAMMAR);
     assertEquals(0, run.errorCount(), run::messages);
@@ -89,7 +93,8 @@ class TraceTest {
   @Test
   void crossReferenceListsDefinitionsAsNegativeLines() throws IOException {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, "X", GRAMMAR);
-    String line = run.traceOutput().lines().filter(l -> l.startsWith("  A ")).findFirst().orElseThrow();
+    String line =
+        run.traceOutput().lines().filter(l -> l.startsWith("  A ")).findFirst().orElseThrow();
     assertEquals(List.of("A", "-10", "9"), List.of(line.trim().split("\\s+")));
   }
 
@@ -104,9 +109,11 @@ class TraceTest {
     CocoRun run = CocoRun.on(dir, CocoRun.FRAMES, null, "AFGIJPSX", Files.readString(grammar));
     assertEquals(0, run.errorCount());
     // long symbol sets and reference lists are wrapped
-    assertTrue(run.traceOutput().lines()
-        .dropWhile(l -> !l.startsWith("First & follow symbols:"))
-        .takeWhile(l -> !l.startsWith("ANY and SYNC sets:"))
-        .allMatch(l -> l.length() <= 80));
+    assertTrue(
+        run.traceOutput()
+            .lines()
+            .dropWhile(l -> !l.startsWith("First & follow symbols:"))
+            .takeWhile(l -> !l.startsWith("ANY and SYNC sets:"))
+            .allMatch(l -> l.length() <= 80));
   }
 }

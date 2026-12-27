@@ -29,70 +29,78 @@ Coco/R itself) does not fall under the GNU General Public License.
 
 package Coco;
 
-import java.io.PrintWriter;     /* pdt */
-import java.io.BufferedWriter;  /* pdt */
-import java.io.FileWriter;      /* pdt */
-import java.io.IOException;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 
 public class Trace {
-	File file;              /* pdt */
-	PrintWriter w;
+  File file; /* pdt */
+  PrintWriter w;
 
-	private void CheckOpen() {
-		if (w == null) {
-			try {
-				w = new PrintWriter(new BufferedWriter(new FileWriter(file, false))); /* pdt */
-			} catch (IOException e) {
-				throw new FatalError("Could not open " + file.getPath());
-			}
-		}
-	}
+  private void checkOpen() {
+    if (w == null) {
+      try {
+        w = new PrintWriter(new BufferedWriter(new FileWriter(file, false))); /* pdt */
+      } catch (IOException e) {
+        throw new FatalError("Could not open " + file.getPath());
+      }
+    }
+  }
 
-	public Trace (String dir) {
-		file = new File(dir, "trace.txt"); /* pdt */
-	}
+  public Trace(String dir) {
+    file = new File(dir, "trace.txt"); /* pdt */
+  }
 
-	// returns a string with a minimum length of |w| characters
-	// the string is left-adjusted if w < 0 and right-adjusted otherwise
-	public String formatString(String s, int w) {
-		int size = s.length();
-		StringBuffer b = new StringBuffer();
-		if (w >= 0) {
-			for (int i = 0; i < w - size; i++) b.append(" ");
-			return (b.toString() + s);
-		} else {
-			for (int i = w; i < -size; i++) b.append(" ");
-			return (s + b.toString());
-		}
-	}
+  // returns a string with a minimum length of |w| characters
+  // the string is left-adjusted if w < 0 and right-adjusted otherwise
+  public String formatString(String s, int w) {
+    int size = s.length();
+    StringBuffer b = new StringBuffer();
+    if (w >= 0) {
+      for (int i = 0; i < w - size; i++) {
+        b.append(" ");
+      }
+      return (b.toString() + s);
+    } else {
+      for (int i = w; i < -size; i++) {
+        b.append(" ");
+      }
+      return (s + b.toString());
+    }
+  }
 
-	public void Write (String s) {
-		CheckOpen(); w.print(s);
-	}
+  public void write(String s) {
+    checkOpen();
+    w.print(s);
+  }
 
-	// writes a string with a minimum length of |w| characters
-	public void Write(String s, int w) {
-		Write(formatString(s, w));
-	}
+  // writes a string with a minimum length of |w| characters
+  public void write(String s, int w) {
+    write(formatString(s, w));
+  }
 
-	public void WriteLine () {
-		CheckOpen(); w.println();
-	}
+  public void writeLine() {
+    checkOpen();
+    w.println();
+  }
 
-	public void WriteLine (String s) {
-		CheckOpen(); w.println(s);
-	}
+  public void writeLine(String s) {
+    checkOpen();
+    w.println(s);
+  }
 
-	public void WriteLine(String s, int w) {
-		CheckOpen(); WriteLine(formatString(s, w));
-	}
+  public void writeLine(String s, int w) {
+    checkOpen();
+    writeLine(formatString(s, w));
+  }
 
-	public void Close () { /* pdt */
-		if (w != null) {
-			w.close();
-			System.out.println("trace output is in " + file.getPath());
-		}
-	}
-
+  public void close() {
+    /* pdt */
+    if (w != null) {
+      w.close();
+      System.out.println("trace output is in " + file.getPath());
+    }
+  }
 }

@@ -47,7 +47,7 @@ class GeneratedParser {
       Object errors = parser.getClass().getField("errors").get(parser);
       field(errors, "errorStream").set(errors, new PrintStream(out, true, StandardCharsets.UTF_8));
 
-      parser.getClass().getMethod("Parse").invoke(parser);
+      parser.getClass().getMethod("parse").invoke(parser);
       return new GeneratedParser(
           parser, field(errors, "count").getInt(errors), out.toString(StandardCharsets.UTF_8));
     }
@@ -57,10 +57,17 @@ class GeneratedParser {
     JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
     StringWriter output = new StringWriter();
     try (StandardJavaFileManager files = javac.getStandardFileManager(null, null, null)) {
-      boolean ok = javac.getTask(output, files, null,
-          List.of("-proc:none", "-d", classes.toString()), null,
-          files.getJavaFileObjects(
-              sources.resolve("Scanner.java"), sources.resolve("Parser.java"))).call();
+      boolean ok =
+          javac
+              .getTask(
+                  output,
+                  files,
+                  null,
+                  List.of("-proc:none", "-d", classes.toString()),
+                  null,
+                  files.getJavaFileObjects(
+                      sources.resolve("Scanner.java"), sources.resolve("Parser.java")))
+              .call();
       assertTrue(ok, () -> "generated code does not compile:\n" + output);
     }
   }

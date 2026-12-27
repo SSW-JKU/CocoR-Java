@@ -22,47 +22,48 @@ class TabTest {
 
   @Test
   void unescape() {
-    assertEquals("a\\'\"\r\n\t\u000b\0\b\f\u0007A\u20acz",
-        tab.Unescape("a\\\\\\'\\\"\\r\\n\\t\\v\\0\\b\\f\\a\\x0041\\u20aCz"));
+    assertEquals(
+        "a\\'\"\r\n\t\u000b\0\b\f\u0007A\u20acz",
+        tab.unescape("a\\\\\\'\\\"\\r\\n\\t\\v\\0\\b\\f\\a\\x0041\\u20aCz"));
   }
 
   @Test
   void escape() {
-    assertEquals("a\\\\\\'\\\"\\t\\r\\n\\u0001\\u20ac", tab.Escape("a\\'\"\t\r\n\u0001\u20ac"));
+    assertEquals("a\\\\\\'\\\"\\t\\r\\n\\u0001\\u20ac", tab.escape("a\\'\"\t\r\n\u0001\u20ac"));
   }
 
   @Test
   void escapeAndUnescapeAreInverse() {
     String s = "\u0000 \\ ' \" \t \u007f \u0080 \uffff";
-    assertEquals(s, tab.Unescape(tab.Escape(s)));
+    assertEquals(s, tab.unescape(tab.escape(s)));
   }
 
   @Test
   void findsSymbolsByName() {
-    Symbol terminal = tab.NewSym(Node.t, "a", 1);
-    Symbol nonterminal = tab.NewSym(Node.nt, "B", 2);
-    assertSame(terminal, tab.FindSym("a"));
-    assertSame(nonterminal, tab.FindSym("B"));
-    assertSame(tab.eofSy, tab.FindSym("EOF"));
-    assertNull(tab.FindSym("c"));
+    Symbol terminal = tab.newSym(Node.t, "a", 1);
+    Symbol nonterminal = tab.newSym(Node.nt, "B", 2);
+    assertSame(terminal, tab.findSym("a"));
+    assertSame(nonterminal, tab.findSym("B"));
+    assertSame(tab.eofSy, tab.findSym("EOF"));
+    assertNull(tab.findSym("c"));
   }
 
   @Test
   void findsCharacterClasses() {
     CharSet set = new CharSet();
-    set.Set('x');
-    CharClass named = tab.NewCharClass("x", set);
-    assertSame(named, tab.FindCharClass("x"));
-    assertSame(named, tab.FindCharClass(set.Clone()));
-    assertNull(tab.FindCharClass("y"));
-    assertNull(tab.FindCharClass(new CharSet()));
-    assertEquals("#A", tab.NewCharClass("#", new CharSet()).name);
-    assertEquals("#B", tab.NewCharClass("#", new CharSet()).name);
+    set.set('x');
+    CharClass named = tab.newCharClass("x", set);
+    assertSame(named, tab.findCharClass("x"));
+    assertSame(named, tab.findCharClass(set.copy()));
+    assertNull(tab.findCharClass("y"));
+    assertNull(tab.findCharClass(new CharSet()));
+    assertEquals("#A", tab.newCharClass("#", new CharSet()).name);
+    assertEquals("#B", tab.newCharClass("#", new CharSet()).name);
   }
 
   @Test
   void traceSwitches() {
-    tab.SetDDT("$afgijpsx5?");
+    tab.setDDT("$afgijpsx5?");
     boolean[] expected = {true, true, true, true, true, true, true, true, true, false};
     for (int i = 0; i < expected.length; i++) {
       assertEquals(expected[i], tab.ddt[i], "switch " + i);
@@ -71,20 +72,20 @@ class TabTest {
 
   @Test
   void packageOptionDoesNotOverrideCommandLine() {
-    tab.SetOption("$package=a.b");
+    tab.setOption("$package=a.b");
     assertEquals("a.b", tab.nsName);
-    tab.SetOption("$package=c");
+    tab.setOption("$package=c");
     assertEquals("a.b", tab.nsName);
   }
 
   @Test
   void checkEofOption() {
     assertTrue(tab.checkEOF);
-    tab.SetOption("$checkEOF=false");
+    tab.setOption("$checkEOF=false");
     assertFalse(tab.checkEOF);
-    tab.SetOption("$checkEOF=true");
+    tab.setOption("$checkEOF=true");
     assertTrue(tab.checkEOF);
-    tab.SetOption("$unknown=false");
+    tab.setOption("$unknown=false");
     assertTrue(tab.checkEOF);
   }
 
@@ -94,12 +95,12 @@ class TabTest {
     a.set(1, 4);
     BitSet b = new BitSet(10);
     b.set(2);
-    assertEquals(3, Sets.Elements(a));
-    assertTrue(Sets.Intersect(a, b));
-    Sets.Subtract(a, b);
-    assertFalse(Sets.Intersect(a, b));
+    assertEquals(3, Sets.elements(a));
+    assertTrue(Sets.intersect(a, b));
+    Sets.subtract(a, b);
+    assertFalse(Sets.intersect(a, b));
     assertEquals("{1, 3}", a.toString());
-    assertTrue(Sets.Equals(a, (BitSet) a.clone()));
-    assertFalse(Sets.Equals(a, b));
+    assertTrue(Sets.equals(a, (BitSet) a.clone()));
+    assertFalse(Sets.equals(a, b));
   }
 }

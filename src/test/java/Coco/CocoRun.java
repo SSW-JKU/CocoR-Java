@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Runs Coco/R in-process on a grammar, wired up as in {@link Coco#main}, but
- * without exiting the JVM and with the error messages captured.
+ * Runs Coco/R in-process on a grammar, wired up as in {@link Coco#main}, but without exiting the
+ * JVM and with the error messages captured.
  */
 class CocoRun {
   static final Path FRAMES = Path.of("src/main/resources/Coco");
@@ -34,12 +34,12 @@ class CocoRun {
     parser.tab.nsName = pkg;
     parser.tab.frameDir = frames.toString();
     parser.tab.outDir = outDir.toString();
-    parser.tab.SetDDT(trace);
+    parser.tab.setDDT(trace);
 
     try {
-      parser.Parse();
+      parser.parse();
     } finally {
-      parser.trace.Close();
+      parser.trace.close();
     }
   }
 

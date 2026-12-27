@@ -18,7 +18,9 @@ class BufferTest {
   /** Content where the character at every position can be predicted. */
   private static String text(int length) {
     StringBuilder b = new StringBuilder(length);
-    for (int i = 0; i < length; i++) b.append(charAt(i));
+    for (int i = 0; i < length; i++) {
+      b.append(charAt(i));
+    }
     return b.toString();
   }
 
@@ -36,9 +38,9 @@ class BufferTest {
 
   private static void assertReads(String expected, Buffer b) {
     for (int i = 0; i < expected.length(); i++) {
-      assertEquals(expected.charAt(i), b.Read(), "at position " + i);
+      assertEquals(expected.charAt(i), b.read(), "at position " + i);
     }
-    assertEquals(Buffer.EOF, b.Read());
+    assertEquals(Buffer.EOF, b.read());
   }
 
   @Test
@@ -59,10 +61,10 @@ class BufferTest {
     assertReads(content, b);
 
     b.setPos(5);
-    assertEquals(charAt(5), b.Read());
-    assertEquals(content.substring(65_000, 66_000), b.GetString(65_000, 66_000));
+    assertEquals(charAt(5), b.read());
+    assertEquals(content.substring(65_000, 66_000), b.getString(65_000, 66_000));
     assertEquals(6, b.getPos(), "GetString must not move the position");
-    b.Close();
+    b.close();
   }
 
   @Test
@@ -75,18 +77,18 @@ class BufferTest {
   void seeksForwardAndBackwardInStream() {
     Buffer b = stream(text(5_000));
     b.setPos(3_000);
-    assertEquals(charAt(3_000), b.Read());
+    assertEquals(charAt(3_000), b.read());
     b.setPos(1);
-    assertEquals(charAt(1), b.Read());
+    assertEquals(charAt(1), b.read());
   }
 
   @Test
   void peekDoesNotConsume() throws IOException {
     Buffer b = file("ab");
-    assertEquals('a', b.Peek());
-    assertEquals('a', b.Read());
-    assertEquals('b', b.Read());
-    assertEquals(Buffer.EOF, b.Peek());
+    assertEquals('a', b.peek());
+    assertEquals('a', b.read());
+    assertEquals('b', b.read());
+    assertEquals(Buffer.EOF, b.peek());
   }
 
   @Test
@@ -95,7 +97,7 @@ class BufferTest {
     assertThrows(FatalError.class, () -> b.setPos(-1));
     assertThrows(FatalError.class, () -> b.setPos(4));
     b.setPos(3);
-    assertEquals(Buffer.EOF, b.Read());
+    assertEquals(Buffer.EOF, b.read());
   }
 
   @Test
@@ -107,24 +109,26 @@ class BufferTest {
 
   @Test
   void reportsFailingStream() {
-    Buffer b = new Buffer(new InputStream() {
-      @Override
-      public int read() throws IOException {
-        throw new IOException("broken");
-      }
-    });
-    assertEquals("broken", assertThrows(FatalError.class, b::Read).getMessage());
+    Buffer b =
+        new Buffer(
+            new InputStream() {
+              @Override
+              public int read() throws IOException {
+                throw new IOException("broken");
+              }
+            });
+    assertEquals("broken", assertThrows(FatalError.class, b::read).getMessage());
   }
 
   @Test
   void decodesUtf8() {
     byte[] bytes = "a\u00e4\u20ac\ud83d\ude00z".getBytes(StandardCharsets.UTF_8);
     Buffer b = new UTF8Buffer(new Buffer(new ByteArrayInputStream(bytes)));
-    assertEquals('a', b.Read());
-    assertEquals(0xe4, b.Read());
-    assertEquals(0x20ac, b.Read());
-    assertEquals(0x1f600, b.Read());
-    assertEquals('z', b.Read());
-    assertEquals(Buffer.EOF, b.Read());
+    assertEquals('a', b.read());
+    assertEquals(0xe4, b.read());
+    assertEquals(0x20ac, b.read());
+    assertEquals(0x1f600, b.read());
+    assertEquals('z', b.read());
+    assertEquals(Buffer.EOF, b.read());
   }
 }

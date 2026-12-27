@@ -6,7 +6,7 @@ http://ssw.jku.at/coco/
 
 ## Building
 
-Building requires JDK 17 or later and Maven:
+Building requires JDK 21 or later and Maven:
 
 ```sh
 mvn install
@@ -14,6 +14,20 @@ mvn install
 
 This runs the tests, writes a coverage report to `target/site/jacoco/index.html`,
 and installs the jar in the local Maven repository.
+
+## Code style
+
+`mvn verify` fails if the code is not formatted with google-java-format or
+violates the rules in `config/checkstyle.xml`. To format the code, run:
+
+```sh
+mvn spotless:apply
+```
+
+Checkstyle ignores the generated files `Scanner.java` and `Parser.java`. Spotless
+only ignores `Parser.java`, since it contains the semantic actions of `Coco.atg`
+as they are written there. If Spotless complains about `Scanner.java`, change
+`Scanner.frame` or `DFA.java` instead, and regenerate it as described below.
 
 ## Command line
 
@@ -86,6 +100,22 @@ does not become a dependency of your project.
   </executions>
 </plugin>
 ```
+
+## Migrating from the original Coco/R
+
+The methods of Coco/R and of the generated scanners and parsers follow the Java
+naming convention, unlike in the original version from the JKU website. To
+migrate:
+
+- Rename the methods used in semantic actions, resolvers, and the code that calls
+  the parser, for instance `SemErr` to `semErr`, `scanner.Peek` to `scanner.peek`,
+  `scanner.ResetPeek` to `scanner.resetPeek`, and `parser.Parse` to `parser.parse`.
+- Do not use the original frame files, they no longer match the generated code.
+  If you have customized frame files, rename the methods in them, too.
+- Rename productions that have the name of a parser method, such as `get` or
+  `parse`.
+
+The methods for productions still have exactly the name used in the grammar.
 
 ## Changing Coco/R's own grammar
 

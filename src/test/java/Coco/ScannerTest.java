@@ -37,66 +37,69 @@ class ScannerTest {
   @Test
   void tokenClasses() {
     Scanner s = scan("ab_1 42 \"s\\\"t\" 'c' '\\u00ff' COMPILER $AF $package=a.b");
-    assertToken(Parser._ident, "ab_1", s.Scan());
-    assertToken(Parser._number, "42", s.Scan());
-    assertToken(Parser._string, "\"s\\\"t\"", s.Scan());
-    assertToken(Parser._char, "'c'", s.Scan());
-    assertToken(Parser._char, "'\\u00ff'", s.Scan());
-    assertToken(LITERAL_COMPILER, "COMPILER", s.Scan());
-    assertToken(DDT_SYM, "$AF", s.Scan());
-    assertToken(OPTION_SYM, "$package=a.b", s.Scan());
-    assertEquals(Parser._EOF, s.Scan().kind);
-    assertEquals(Parser._EOF, s.Scan().kind, "EOF repeats");
+    assertToken(Parser._ident, "ab_1", s.scan());
+    assertToken(Parser._number, "42", s.scan());
+    assertToken(Parser._string, "\"s\\\"t\"", s.scan());
+    assertToken(Parser._char, "'c'", s.scan());
+    assertToken(Parser._char, "'\\u00ff'", s.scan());
+    assertToken(LITERAL_COMPILER, "COMPILER", s.scan());
+    assertToken(DDT_SYM, "$AF", s.scan());
+    assertToken(OPTION_SYM, "$package=a.b", s.scan());
+    assertEquals(Parser._EOF, s.scan().kind);
+    assertEquals(Parser._EOF, s.scan().kind, "EOF repeats");
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {
-      "=", ".", "+", "-", "..", "<", "^", ">", ",", "<.", ".>", "[", "]", "|", "(", ")", "{", "}",
-      "(.", ".)"})
+  @ValueSource(
+      strings = {
+        "=", ".", "+", "-", "..", "<", "^", ">", ",", "<.", ".>", "[", "]", "|", "(", ")", "{", "}",
+        "(.", ".)"
+      })
   void operatorsAreDistinctTokens(String operator) {
     Scanner s = scan(operator + " x");
-    Token t = s.Scan();
+    Token t = s.scan();
     assertEquals(operator, t.val);
-    assertEquals(Parser._ident, s.Scan().kind);
+    assertEquals(Parser._ident, s.scan().kind);
   }
 
   @Test
   void unterminatedStringIsBadString() {
-    assertEquals(Parser._badString, scan("\"abc\n").Scan().kind);
+    assertEquals(Parser._badString, scan("\"abc\n").scan().kind);
   }
 
   @Test
   void unknownCharacterIsNoSym() {
     Scanner s = scan("# a");
-    assertEquals(Scanner.noSym, s.Scan().kind);
-    assertToken(Parser._ident, "a", s.Scan());
+    assertEquals(Scanner.noSym, s.scan().kind);
+    assertToken(Parser._ident, "a", s.scan());
   }
 
   @Test
   void tokensLongerThanTheInitialTokenBuffer() {
     String name = "a".repeat(100);
-    assertToken(Parser._ident, name, scan(name).Scan());
+    assertToken(Parser._ident, name, scan(name).scan());
   }
 
   @Test
   void tracksPositions() {
     Scanner s = scan("a b\n  c\r\nd\re");
-    assertPosition(1, 1, 0, s.Scan());
-    assertPosition(1, 3, 2, s.Scan());
-    assertPosition(2, 3, 6, s.Scan());
-    assertPosition(3, 1, 9, s.Scan());
-    assertPosition(4, 1, 11, s.Scan());
+    assertPosition(1, 1, 0, s.scan());
+    assertPosition(1, 3, 2, s.scan());
+    assertPosition(2, 3, 6, s.scan());
+    assertPosition(3, 1, 9, s.scan());
+    assertPosition(4, 1, 11, s.scan());
   }
 
   @ParameterizedTest
   @CsvSource({
-      "/* c */a, 1",
-      "/* /* nested */ */a, 1",
-      "/***/a, 1",
-      "'// line\na', 2",
-      "'/* x\ny */\na', 3"})
+    "/* c */a, 1",
+    "/* /* nested */ */a, 1",
+    "/***/a, 1",
+    "'// line\na', 2",
+    "'/* x\ny */\na', 3"
+  })
   void skipsComments(String source, int line) {
-    Token t = scan(source).Scan();
+    Token t = scan(source).scan();
     assertToken(Parser._ident, "a", t);
     assertEquals(line, t.line);
   }
@@ -104,31 +107,31 @@ class ScannerTest {
   @Test
   void slashWithoutCommentIsNotSwallowed() {
     Scanner s = scan("/a");
-    assertToken(Scanner.noSym, "/", s.Scan());
-    assertToken(Parser._ident, "a", s.Scan());
+    assertToken(Scanner.noSym, "/", s.scan());
+    assertToken(Parser._ident, "a", s.scan());
   }
 
   @Test
   void peekingDoesNotConsumeAndSkipsPragmas() {
     Scanner s = scan("a $A b c");
-    Token a = s.Scan();
-    Token b = s.Peek();
+    Token a = s.scan();
+    Token b = s.peek();
     assertEquals("a", a.val);
     assertEquals("b", b.val);
-    assertEquals("c", s.Peek().val);
+    assertEquals("c", s.peek().val);
 
-    s.ResetPeek();
-    assertSame(b, s.Peek());
+    s.resetPeek();
+    assertSame(b, s.peek());
 
-    assertEquals(DDT_SYM, s.Scan().kind);
-    assertSame(b, s.Scan());
-    assertEquals("c", s.Scan().val);
+    assertEquals(DDT_SYM, s.scan().kind);
+    assertSame(b, s.scan());
+    assertEquals("c", s.scan().val);
   }
 
   @Test
   void byteOrderMarkSelectsUtf8() {
-    assertEquals("\"\u20ac\"", scan("\ufeff\"\u20ac\"").Scan().val);
-    assertEquals("\"\u00e2\u0082\u00ac\"", scan("\"\u20ac\"").Scan().val, "bytes without BOM");
+    assertEquals("\"\u20ac\"", scan("\ufeff\"\u20ac\"").scan().val);
+    assertEquals("\"\u00e2\u0082\u00ac\"", scan("\"\u20ac\"").scan().val, "bytes without BOM");
   }
 
   @Test
